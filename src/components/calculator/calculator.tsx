@@ -382,7 +382,7 @@ function Workspace({ shared }: { shared: string | null }) {
           </span>
         </p>
 
-        <div className="mt-5 grid items-start gap-6 lg:grid-cols-[23.5rem_minmax(0,1fr)]">
+        <div className="mt-5 grid grid-cols-1 items-start gap-6 lg:grid-cols-[23.5rem_minmax(0,1fr)]">
           <div className="space-y-3 lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto lg:pr-1">
             <InputsPanel key={scenario.id} scenario={scenario} resolved={current} fmt={fmt} onChange={update} />
             <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={reset}>
