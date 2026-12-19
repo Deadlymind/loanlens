@@ -97,7 +97,7 @@ export function NumberField({ label, value, onChange, fmt, kind = "plain", suffi
           onChange={(event) => {
             const text = event.target.value;
             setDraft(text);
-            const parsed = parseNumber(text, fmt.decimal);
+            const parsed = parseNumber(text, fmt.decimal, max >= 1000);
             onChange(parsed === null ? 0 : Math.min(max, Math.max(0, parsed)));
           }}
           onBlur={() => setDraft(null)}

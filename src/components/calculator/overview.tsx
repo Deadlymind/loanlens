@@ -132,11 +132,13 @@ export function Overview({ resolved, fmt }: { resolved: Resolved; fmt: Formatter
     { label: "Other charges", value: s.otherPerPeriod },
   ].filter((c, index) => index === 0 || c.value > 0);
 
+  // With an interest-only start, the payment that was entered is the one after that period, not the first one.
+  const solvedPayment = scenario.type === "interestOnly" && s.laterPayment !== null ? s.laterPayment : s.payment;
   let solvedLine: React.ReactNode = null;
   if (resolved.solved.kind === "amount") {
     solvedLine = (
       <>
-        A payment of <b className="figures">{fmt.money(s.payment)}</b> {frequency.per} repays a loan of up to <b className="figures">{fmt.money(s.loanAmount)}</b>
+        A payment of <b className="figures">{fmt.money(solvedPayment)}</b> {frequency.per} repays a loan of up to <b className="figures">{fmt.money(s.loanAmount)}</b>
         {resolved.solved.price !== null && (
           <>
             , which with your down payment is a price of <b className="figures">{fmt.money(resolved.solved.price)}</b>
@@ -148,7 +150,7 @@ export function Overview({ resolved, fmt }: { resolved: Resolved; fmt: Formatter
   } else if (resolved.solved.kind === "term") {
     solvedLine = (
       <>
-        Paying <b className="figures">{fmt.money(s.payment)}</b> {frequency.per} repays the loan in <b>{describePeriods(s.scheduledPeriods, scenario.frequency)}</b> ({s.scheduledPeriods}{" "}
+        Paying <b className="figures">{fmt.money(solvedPayment)}</b> {frequency.per} repays the loan in <b>{describePeriods(s.scheduledPeriods, scenario.frequency)}</b> ({s.scheduledPeriods}{" "}
         payments).
       </>
     );
@@ -255,7 +257,7 @@ export function Overview({ resolved, fmt }: { resolved: Resolved; fmt: Formatter
             <div>
               <p className="text-[13px] text-muted-foreground">Time saved by extra payments</p>
               <p className="text-lg font-semibold" data-testid="time-saved">
-                {s.saved.periods > 0 ? describeMonths(s.saved.months) : "None"}
+                {s.saved.periods > 0 ? (s.saved.months > 0 ? describeMonths(s.saved.months) : `${s.saved.periods} ${s.saved.periods === 1 ? "payment" : "payments"}`) : "None"}
               </p>
               <p className="text-xs text-muted-foreground">
                 {s.saved.periods} fewer payments: done {fmt.date(s.payoffDate)} instead of {fmt.date(s.saved.basePayoffDate)}

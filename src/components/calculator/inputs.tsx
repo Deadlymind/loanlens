@@ -135,7 +135,20 @@ export function InputsPanel({
                         label="Down payment unit"
                         className="w-28"
                         value={s.downMode}
-                        onChange={(downMode) => onChange({ downMode })}
+                        onChange={(downMode) =>
+                          // Keep the same down payment when the unit changes: 20% of 250,000 becomes 50,000, not 20.
+                          onChange({
+                            downMode,
+                            down:
+                              downMode === s.downMode
+                                ? s.down
+                                : downMode === "percent"
+                                  ? s.price > 0
+                                    ? Math.min(100, Math.round((s.down / s.price) * 1e4) / 100)
+                                    : 0
+                                  : Math.round(s.price * Math.min(100, s.down)) / 100,
+                          })
+                        }
                         options={[
                           { value: "percent", label: "%" },
                           { value: "amount", label: fmt.symbol || "Amount" },

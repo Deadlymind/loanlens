@@ -320,7 +320,12 @@ export function resolve(scenario: Scenario, digits: number): Resolved | Unresolv
       ? {
           interest: base.totals.interest - schedule.totals.interest,
           periods: base.rows.length - rows.length,
-          months: monthsBetween(last.date, baseLast.date),
+          // Weekly and bi-weekly payments are counted, not calendar months: two payments 14 days apart
+          // can sit in different months, and several weekly ones in the same month.
+          months:
+            PERIODS_PER_YEAR[s.frequency] > 12
+              ? Math.round(((base.rows.length - rows.length) * 12) / PERIODS_PER_YEAR[s.frequency])
+              : monthsBetween(last.date, baseLast.date),
           basePayoffDate: baseLast.date,
           baseInterest: base.totals.interest,
         }

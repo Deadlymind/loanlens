@@ -211,7 +211,8 @@ export function buildSchedule(spec: LoanSpec): Schedule {
       // Re-spread the remaining balance over the payments still scheduled.
       if (amortizing) level = levelPayment(scheduled, i, periods - k + 1);
     } else if (spec.type === "interestOnly" && k === io + 1) {
-      level = spec.fixedPayment ?? levelPayment(scheduled, i, periods - io);
+      // A payment that was solved for the starting rate no longer fits after a rate change: work it out again.
+      level = (rate === spec.annualRate ? spec.fixedPayment : undefined) ?? levelPayment(scheduled, i, periods - io);
     }
 
     const interest = roundHalfUp(balance * i);
@@ -227,10 +228,14 @@ export function buildSchedule(spec: LoanSpec): Schedule {
 
     let wanted = spec.extraPerPeriod;
     if (spec.extraAnnual > 0) {
+      // Paid once a year, on the first payment date in or after the chosen month. A quarterly loan may
+      // have no payment in that month at all, and the extra must not be skipped for the whole year.
       const { year, month } = parts(date);
-      if (month === spec.extraAnnualMonth && year !== annualPaidInYear) {
+      const dueYear = month >= spec.extraAnnualMonth ? year : year - 1;
+      const dueMonth = `${dueYear}-${String(spec.extraAnnualMonth).padStart(2, "0")}`;
+      if (dueYear !== annualPaidInYear && (month === spec.extraAnnualMonth || dueMonth > spec.startDate.slice(0, 7))) {
         wanted += spec.extraAnnual;
-        annualPaidInYear = year;
+        annualPaidInYear = dueYear;
       }
     }
     while (lumpIndex < lumps.length && lumps[lumpIndex].date <= date) {

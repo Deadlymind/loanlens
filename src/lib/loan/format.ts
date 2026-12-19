@@ -99,7 +99,8 @@ export function makeFormatter(currency: string, locale: string): Formatter {
   const style = plain ? {} : ({ style: "currency", currency } as const);
   const rounded = new Intl.NumberFormat(loc, { ...style, minimumFractionDigits: 0, maximumFractionDigits: 0 });
   const compact = new Intl.NumberFormat(loc, { ...style, notation: "compact", maximumFractionDigits: 1 });
-  const decimal = new Intl.NumberFormat(loc).formatToParts(1.5).find((p) => p.type === "decimal")?.value ?? ".";
+  // Only a comma or a point: an Arabic or Persian locale reports "٫", which the number fields cannot read back.
+  const decimal = new Intl.NumberFormat(loc).formatToParts(1.5).find((p) => p.type === "decimal")?.value === "," ? "," : ".";
   const symbol = plain ? "" : (base.formatToParts(0).find((p) => p.type === "currency")?.value ?? currency);
   const dateFull = new Intl.DateTimeFormat(loc, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
   const dateMonth = new Intl.DateTimeFormat(loc, { year: "numeric", month: "short", timeZone: "UTC" });
@@ -128,19 +129,27 @@ export function makeFormatter(currency: string, locale: string): Formatter {
  * understood: the format's own decimal separator wins, and a lone separator followed by exactly
  * three digits is read as a thousands separator.
  */
-export function parseNumber(text: string, decimal: string): number | null {
+export function parseNumber(text: string, decimal: string, allowGrouping = true): number | null {
+  // Arabic-Indic and Persian digits and separators are read like their Latin forms.
+  text = text
+    .replace(/[٠-٩۰-۹]/g, (d) => String(d.charCodeAt(0) & 15))
+    .replace(/٫/g, decimal)
+    .replace(/٬/g, "");
   let s = text.replace(/[^\d.,\-’'\s]/g, "").replace(/[\s’']/g, "");
   if (!s || s === "-") return null;
   const negative = s.startsWith("-");
   s = s.replace(/-/g, "");
-  const other = decimal === "," ? "." : ",";
+  let other = decimal === "," ? "." : ",";
+  // With both separators present, the one that comes last is the decimal mark (1,234.56 and 1.234,56).
+  if (s.includes(decimal) && s.lastIndexOf(other) > s.lastIndexOf(decimal)) [decimal, other] = [other, decimal];
   if (s.includes(decimal)) {
     s = s.split(other).join("");
     const at = s.lastIndexOf(decimal);
     s = `${s.slice(0, at).split(decimal).join("")}.${s.slice(at + 1)}`;
   } else if (s.includes(other)) {
     const pieces = s.split(other);
-    const grouped = pieces.length > 2 || (pieces[1].length === 3 && pieces[0].length > 0 && pieces[0] !== "0");
+    // A field that cannot hold a thousand (a rate, a percentage) has no use for a thousands separator: 6,125 is 6.125.
+    const grouped = allowGrouping && (pieces.length > 2 || (pieces[1].length === 3 && pieces[0].length > 0 && pieces[0] !== "0"));
     s = grouped ? pieces.join("") : `${pieces[0]}.${pieces[1]}`;
   }
   const value = Number(s);
