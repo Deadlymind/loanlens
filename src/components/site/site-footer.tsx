@@ -22,6 +22,7 @@ export function SiteFooter() {
             <Link href="/privacy/" className="hover:text-foreground">Privacy</Link>
             <a href="/sitemap.xml" className="hover:text-foreground">Sitemap</a>
             <a href="https://deadlymind.com/loadout" className="hover:text-foreground">More free tools</a>
+            <a href="https://github.com/Deadlymind/loanlens" className="hover:text-foreground">Source on GitHub</a>
           </nav>
         </div>
         <p className="max-w-3xl text-xs leading-relaxed text-muted-foreground">
