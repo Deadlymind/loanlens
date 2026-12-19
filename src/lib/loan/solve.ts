@@ -1,0 +1,77 @@
+import { type Frequency } from "./dates";
+import { annuityFactor, periodicRate, type Compounding, type RepaymentType } from "./engine";
+import { roundHalfUp } from "./money";
+
+/**
+ * The payment that the "solve for" modes aim at, per unit of principal:
+ * - standard: the level payment
+ * - interest-only: the level payment once the interest-only period ends
+ * - fixed principal: the first (largest) payment
+ */
+export function paymentFactor(i: number, periods: number, type: RepaymentType, io: number): number {
+  if (type === "fixedPrincipal") return 1 / periods + i;
+  if (type === "interestOnly") return annuityFactor(i, Math.max(1, periods - io));
+  return annuityFactor(i, periods);
+}
+
+export function targetPaymentFor(principal: number, i: number, periods: number, type: RepaymentType, io: number): number {
+  if (type === "fixedPrincipal") return roundHalfUp(principal / periods) + roundHalfUp(principal * i);
+  return roundHalfUp(principal * paymentFactor(i, periods, type, io));
+}
+
+/** The largest principal (minor units) whose payment is no more than `payment`. */
+export function solveAmount(payment: number, i: number, periods: number, type: RepaymentType, io: number): number {
+  let principal = Math.floor(payment / paymentFactor(i, periods, type, io));
+  while (principal > 0 && targetPaymentFor(principal, i, periods, type, io) > payment) principal--;
+  while (targetPaymentFor(principal + 1, i, periods, type, io) <= payment) principal++;
+  return Math.max(0, principal);
+}
+
+/**
+ * The smallest number of payments that repays `principal` when each payment is `payment`.
+ * Returns null when the payment never clears the loan (it does not even cover the interest).
+ */
+export function solveTerm(principal: number, payment: number, i: number, type: RepaymentType, io: number, maxPeriods: number): number | null {
+  if (payment <= 0 || principal <= 0) return null;
+  if (type === "fixedPrincipal") {
+    const room = payment - principal * i;
+    if (room <= 0) return null;
+    const periods = Math.max(1, Math.ceil(principal / room - 1e-9));
+    return periods > maxPeriods ? null : periods;
+  }
+  let amortizing: number;
+  if (i === 0) amortizing = Math.ceil(principal / payment - 1e-9);
+  else {
+    if (payment <= principal * i) return null;
+    amortizing = Math.ceil(-Math.log1p(-(principal * i) / payment) / Math.log1p(i) - 1e-9);
+  }
+  const periods = Math.max(1, amortizing) + (type === "interestOnly" ? io : 0);
+  return periods > maxPeriods ? null : periods;
+}
+
+/**
+ * The annual rate (percent) at which `principal` over `periods` payments needs exactly `payment`.
+ * Found by bisection, since the rate cannot be isolated algebraically. Returns null when no rate
+ * between 0% and 200% fits.
+ */
+export function solveRate(
+  principal: number,
+  payment: number,
+  periods: number,
+  frequency: Frequency,
+  compounding: Compounding,
+  type: RepaymentType,
+  io: number,
+): number | null {
+  const paymentAt = (annual: number) => principal * paymentFactor(periodicRate(annual, frequency, compounding), periods, type, io);
+  if (paymentAt(0) > payment + 0.5) return null;
+  if (paymentAt(200) < payment) return null;
+  let low = 0;
+  let high = 200;
+  for (let step = 0; step < 100; step++) {
+    const mid = (low + high) / 2;
+    if (paymentAt(mid) < payment) low = mid;
+    else high = mid;
+  }
+  return Math.round(((low + high) / 2) * 1e5) / 1e5;
+}
