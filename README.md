@@ -1,5 +1,7 @@
 # LoanLens
 
+**Live site: [loanlens.deadlymind.com](https://loanlens.deadlymind.com)**
+
 A free loan and mortgage calculator with a full amortization schedule that runs entirely in the browser. There is no backend, database, authentication, analytics or paid API: every figure is worked out on the user's device, and nothing they type is sent anywhere.
 
 LoanLens describes arithmetic only. Its results are estimates for illustration and are not financial advice, an offer of credit or a lender's quote, and the app makes no recommendation about what to borrow or which product to choose.
