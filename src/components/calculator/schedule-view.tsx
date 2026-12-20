@@ -66,7 +66,11 @@ export function ScheduleView({
           size="sm"
           className="w-auto"
           value={view}
-          onChange={setView}
+          onChange={(next) => {
+            // The list is rebuilt at the top: without this the old offset drew the rows far below the view.
+            setView(next);
+            setScrollTop(0);
+          }}
           options={[
             { value: "period", label: "Every payment" },
             { value: "year", label: "By year" },

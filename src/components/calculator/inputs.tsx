@@ -144,7 +144,7 @@ export function InputsPanel({
                                 ? s.down
                                 : downMode === "percent"
                                   ? s.price > 0
-                                    ? Math.min(100, Math.round((s.down / s.price) * 1e4) / 100)
+                                    ? Math.min(100, Math.round((s.down / s.price) * 1e7) / 1e5)
                                     : 0
                                   : Math.round(s.price * Math.min(100, s.down)) / 100,
                           })

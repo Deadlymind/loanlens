@@ -22,6 +22,8 @@ export function targetPaymentFor(principal: number, i: number, periods: number, 
 /** The largest principal (minor units) whose payment is no more than `payment`. */
 export function solveAmount(payment: number, i: number, periods: number, type: RepaymentType, io: number): number {
   let principal = Math.floor(payment / paymentFactor(i, periods, type, io));
+  // Above 2^53 adding or subtracting 1 no longer changes the number, so the loops below would never end.
+  if (!Number.isSafeInteger(principal + 1)) return principal;
   while (principal > 0 && targetPaymentFor(principal, i, periods, type, io) > payment) principal--;
   while (targetPaymentFor(principal + 1, i, periods, type, io) <= payment) principal++;
   return Math.max(0, principal);

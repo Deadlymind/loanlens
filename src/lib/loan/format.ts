@@ -130,9 +130,16 @@ export function makeFormatter(currency: string, locale: string): Formatter {
  * three digits is read as a thousands separator.
  */
 export function parseNumber(text: string, decimal: string, allowGrouping = true): number | null {
-  // Arabic-Indic and Persian digits and separators are read like their Latin forms.
+  // Digits of any script (Arabic-Indic, Persian, Bengali, Devanagari, full-width Japanese) are read like
+  // their Latin forms; NFKC turns the full-width ０-９ ． ， into ASCII first.
   text = text
-    .replace(/[٠-٩۰-۹]/g, (d) => String(d.charCodeAt(0) & 15))
+    .normalize("NFKC")
+    .replace(/\p{Nd}/gu, (d) => {
+      const cp = d.codePointAt(0) as number;
+      let zero = cp;
+      while (zero > cp - 9 && /\p{Nd}/u.test(String.fromCodePoint(zero - 1))) zero--;
+      return String(cp - zero);
+    })
     .replace(/٫/g, decimal)
     .replace(/٬/g, "");
   let s = text.replace(/[^\d.,\-’'\s]/g, "").replace(/[\s’']/g, "");
@@ -141,7 +148,8 @@ export function parseNumber(text: string, decimal: string, allowGrouping = true)
   s = s.replace(/-/g, "");
   let other = decimal === "," ? "." : ",";
   // With both separators present, the one that comes last is the decimal mark (1,234.56 and 1.234,56).
-  if (s.includes(decimal) && s.lastIndexOf(other) > s.lastIndexOf(decimal)) [decimal, other] = [other, decimal];
+  // A decimal mark cannot appear twice either: 1.234.567 in a point-decimal format is grouping.
+  if (s.includes(decimal) && (s.lastIndexOf(other) > s.lastIndexOf(decimal) || s.indexOf(decimal) !== s.lastIndexOf(decimal))) [decimal, other] = [other, decimal];
   if (s.includes(decimal)) {
     s = s.split(other).join("");
     const at = s.lastIndexOf(decimal);
