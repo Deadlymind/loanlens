@@ -15,11 +15,11 @@ export function PrintReport({ resolved, fmt, printedOn }: { resolved: Resolved; 
   const charges = (r: { fee: number; tax: number; insurance: number; other: number }) => r.fee + r.tax + r.insurance + r.other;
   const t = schedule.totals;
   return (
-    <div className="hidden text-[10.5px] leading-snug text-black print:block" data-testid="print-report">
+    <div className="hidden text-[10.5px] leading-snug text-black print:block" data-testid="print-report" data-export="" dir="ltr">
       <header className="mb-4 flex items-end justify-between border-b-2 border-black pb-2">
         <div>
           <p className="text-[9px] tracking-widest uppercase">LoanLens · loan report</p>
-          <h1 className="text-2xl font-semibold">{scenario.name}</h1>
+          <h1 translate="no" className="text-2xl font-semibold">{scenario.name}</h1>
         </div>
         <p>Prepared {printedOn}</p>
       </header>

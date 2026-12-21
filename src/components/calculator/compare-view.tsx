@@ -124,7 +124,7 @@ export function CompareView({
             <caption className="sr-only">Scenarios side by side. Differences from the first scenario are shown under each value.</caption>
             <thead>
               <tr className="border-b">
-                <td className="w-48 px-4 py-3 text-xs text-muted-foreground">Differences are measured against {first.scenario.name}.</td>
+                <td className="w-48 px-4 py-3 text-xs text-muted-foreground">Differences are measured against <bdi translate="no">{first.scenario.name}</bdi>.</td>
                 {items.map((item, index) => (
                   <th key={item.scenario.id} scope="col" className="px-4 py-3 text-right align-bottom">
                     <button
@@ -137,7 +137,7 @@ export function CompareView({
                       title="Edit this scenario"
                     >
                       <span className="size-2.5 rounded-[3px]" style={{ background: COLORS[index] }} />
-                      {item.scenario.name}
+                      <bdi translate="no">{item.scenario.name}</bdi>
                     </button>
                   </th>
                 ))}
@@ -187,7 +187,7 @@ export function CompareView({
         </div>
         {items.some((item) => !item.ok) && <p className="border-t px-4 py-3 text-xs text-muted-foreground">A scenario shown as – has inputs that cannot be calculated yet. Open it to see why.</p>}
         <div className="flex items-center justify-between gap-3 border-t px-4 py-3">
-          <p className="text-xs text-muted-foreground">Shaded cells differ from {first.scenario.name}. The comparison describes the numbers only; it does not rank the scenarios.</p>
+          <p className="text-xs text-muted-foreground">Shaded cells differ from <bdi translate="no">{first.scenario.name}</bdi>. The comparison describes the numbers only; it does not rank the scenarios.</p>
           {items.length < MAX_SCENARIOS && (
             <Button variant="outline" size="sm" onClick={onAdd}>
               <Plus /> Add a scenario

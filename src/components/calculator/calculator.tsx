@@ -475,7 +475,7 @@ function Workspace({ shared }: { shared: string | null }) {
                 return (
                   <li key={item.id} className="flex items-center gap-2 rounded-xl border p-3">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">{item.name}</p>
+                      <p translate="no" className="truncate font-medium">{item.name}</p>
                       <p className="figures truncate text-xs text-muted-foreground">
                         {result.ok ? `${itemFmt.money(result.summary.loanAmount)} · ${itemFmt.percent(result.summary.rate, 3)} · ${itemFmt.money(result.summary.payment)}` : "Incomplete"}
                       </p>
