@@ -5,7 +5,9 @@ import { FileSpreadsheet, FileText, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { rollupByYear } from "@/lib/loan/engine";
 import { rowTotalPaid } from "@/lib/loan/export";
-import type { Formatter } from "@/lib/loan/format";
+import { t as translate } from "@/i18n";
+import { useLocale } from "@/use-locale";
+import { paymentCount, type Formatter } from "@/lib/loan/format";
 import type { Resolved } from "@/lib/loan/scenario";
 import { cn } from "@/lib/utils";
 import { Segmented, SelectField } from "./fields";
@@ -15,7 +17,7 @@ const VIEWPORT = 540;
 const OVERSCAN = 8;
 
 const cell = "flex items-center justify-end px-3 whitespace-nowrap";
-const head = "flex items-center justify-end px-3 text-xs font-medium text-muted-foreground whitespace-nowrap";
+const head = "flex items-center justify-end px-3 text-xs font-medium text-muted-foreground py-1 text-end [overflow-wrap:anywhere]";
 
 export function ScheduleView({
   resolved,
@@ -30,6 +32,7 @@ export function ScheduleView({
   onXlsx: () => void;
   onPrint: () => void;
 }) {
+  const lang = useLocale();
   const { schedule } = resolved;
   const rows = schedule.rows;
   const [view, setView] = useState<"period" | "year">("period");
@@ -52,8 +55,9 @@ export function ScheduleView({
   const showExtra = t.extra > 0;
   const showCharges = charges(t) > 0;
   const moneyColumns = 4 + (showExtra ? 1 : 0) + (showCharges ? 1 : 0);
-  const columns = `3.25rem 7.25rem ${showRate ? "5rem " : ""}repeat(${moneyColumns}, minmax(6.5rem, 1fr))`;
-  const minWidth = `${10.5 + (showRate ? 5 : 0) + moneyColumns * 6.5}rem`;
+  const [indexWidth, dateWidth, rateWidth, amountWidth] = lang === "en" ? [3.25, 7.25, 5, 6.5] : [5, 10, 6, 8];
+  const columns = `${indexWidth}rem ${dateWidth}rem ${showRate ? rateWidth + "rem " : ""}repeat(${moneyColumns}, minmax(${amountWidth}rem, 1fr))`;
+  const minWidth = `${indexWidth + dateWidth + (showRate ? rateWidth : 0) + moneyColumns * amountWidth}rem`;
   const start = Math.max(0, Math.floor(scrollTop / ROW) - OVERSCAN);
   const end = Math.min(rows.length, Math.ceil((scrollTop + VIEWPORT) / ROW) + OVERSCAN);
   const currentYear = rows.length ? Number(rows[Math.min(rows.length - 1, Math.floor(scrollTop / ROW))].date.slice(0, 4)) : 0;
@@ -89,7 +93,7 @@ export function ScheduleView({
             options={years.map((y) => ({ value: String(y.year), label: String(y.year) }))}
           />
         )}
-        <div className="ml-auto flex flex-wrap gap-2">
+        <div className="ms-auto flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={onCsv}>
             <FileText /> CSV
           </Button>
@@ -106,7 +110,7 @@ export function ScheduleView({
         <div
           ref={scroller}
           role="table"
-          aria-label={`Amortization schedule, ${rows.length} payments`}
+          aria-label={translate("Amortization schedule, {payments}", { payments: paymentCount(rows.length) })}
           aria-rowcount={rows.length + 2}
           tabIndex={0}
           onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
@@ -114,7 +118,7 @@ export function ScheduleView({
           style={{ maxHeight: VIEWPORT }}
         >
           <div style={{ minWidth }}>
-            <div role="row" aria-rowindex={1} className="sticky top-0 z-10 grid h-9 border-b bg-muted" style={{ gridTemplateColumns: columns }}>
+            <div role="row" aria-rowindex={1} className="sticky top-0 z-10 grid min-h-9 border-b bg-muted" style={{ gridTemplateColumns: columns }}>
               <div role="columnheader" className={cn(head, "justify-start")}>#</div>
               <div role="columnheader" className={cn(head, "justify-start")}>Date</div>
               {showRate && <div role="columnheader" className={head}>Rate</div>}
@@ -148,7 +152,7 @@ export function ScheduleView({
             </div>
             <div role="row" aria-rowindex={rows.length + 2} className="figures sticky bottom-0 z-10 grid h-10 border-t bg-muted font-medium" style={{ gridTemplateColumns: columns }} data-testid="schedule-totals">
               <div role="cell" className={cn(cell, "justify-start font-sans")}>Total</div>
-              <div role="cell" className={cn(cell, "justify-start font-sans text-xs font-normal text-muted-foreground")}>{rows.length} payments</div>
+              <div role="cell" className={cn(cell, "justify-start font-sans text-xs font-normal text-muted-foreground")}><span translate="no">{paymentCount(rows.length)}</span></div>
               {showRate && <div role="cell" className={cell} />}
               <div role="cell" className={cell}>{fmt.money(t.payments)}</div>
               <div role="cell" className={cell}>{fmt.money(t.principal)}</div>

@@ -1,3 +1,4 @@
+import { plural, t } from "../../i18n";
 import { PERIODS_PER_YEAR, parts, type Frequency } from "./dates";
 import { fromMinor } from "./money";
 
@@ -118,7 +119,7 @@ export function makeFormatter(currency: string, locale: string): Formatter {
     moneyRounded: (minor) => rounded.format(fromMinor(minor, digits)),
     moneyCompact: (minor) => compact.format(fromMinor(minor, digits)),
     number: (value, max = 2, min = 0) => new Intl.NumberFormat(loc, { minimumFractionDigits: min, maximumFractionDigits: max }).format(value),
-    percent: (value, max = 3, min = 0) => `${new Intl.NumberFormat(loc, { minimumFractionDigits: min, maximumFractionDigits: max }).format(value)}%`,
+    percent: (value, max = 3, min = 0) => new Intl.NumberFormat(loc, { style: "percent", minimumFractionDigits: min, maximumFractionDigits: max }).format(value / 100),
     date: (iso) => dateFull.format(toDate(iso)),
     monthYear: (iso) => dateMonth.format(toDate(iso)),
   };
@@ -183,8 +184,20 @@ export function describeMonths(totalMonths: number): string {
   const months = Math.max(0, Math.round(totalMonths));
   const years = Math.floor(months / 12);
   const rest = months % 12;
-  const out: string[] = [];
-  if (years) out.push(`${years} year${years === 1 ? "" : "s"}`);
-  if (rest || !years) out.push(`${rest} month${rest === 1 ? "" : "s"}`);
-  return out.join(" ");
+  const y = plural(years, "{count} year", "{count} years");
+  const m = plural(rest, "{count} month", "{count} months");
+  if (!years) return m;
+  return rest ? t("{years} {months}", { years: y, months: m }) : y;
+}
+
+export function paymentCount(count: number): string {
+  return plural(count, "{count} payment", "{count} payments");
+}
+
+export function fewerPayments(count: number): string {
+  return plural(count, "{count} fewer payment", "{count} fewer payments");
+}
+
+export function termWithPayments(periods: number, frequency: Frequency): string {
+  return t("{duration} ({payments})", { duration: describePeriods(periods, frequency), payments: paymentCount(periods) });
 }

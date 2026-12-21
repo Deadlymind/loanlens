@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { CircleHelp } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { parseNumber, type Formatter } from "@/lib/loan/format";
@@ -65,6 +65,7 @@ interface NumberFieldProps {
  */
 export function NumberField({ label, value, onChange, fmt, kind = "plain", suffix, max = 1e12, decimals, hint, explain, hideLabel, className }: NumberFieldProps) {
   const id = useId();
+  const inputDecimal = useRef(fmt.decimal);
   const [draft, setDraft] = useState<string | null>(null);
   const places = decimals ?? (kind === "money" ? fmt.digits : kind === "percent" ? 5 : 0);
   const shown = draft ?? fmt.number(value, places);
@@ -87,9 +88,11 @@ export function NumberField({ label, value, onChange, fmt, kind = "plain", suffi
           id={id}
           type="text"
           inputMode="decimal"
+          dir="ltr"
           autoComplete="off"
           value={shown}
           onFocus={(event) => {
+            inputDecimal.current = fmt.decimal;
             setDraft(value === 0 ? "" : String(value).replace(".", fmt.decimal));
             const input = event.currentTarget;
             requestAnimationFrame(() => input.select());
@@ -97,7 +100,7 @@ export function NumberField({ label, value, onChange, fmt, kind = "plain", suffi
           onChange={(event) => {
             const text = event.target.value;
             setDraft(text);
-            const parsed = parseNumber(text, fmt.decimal, max >= 1000);
+            const parsed = parseNumber(text, inputDecimal.current, max >= 1000);
             onChange(parsed === null ? 0 : Math.min(max, Math.max(0, parsed)));
           }}
           onBlur={() => setDraft(null)}
@@ -116,7 +119,7 @@ export function TextField({ label, value, onChange, maxLength = 40, className }:
     <div className={className}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <div className={box}>
-        <input id={id} type="text" value={value} maxLength={maxLength} onChange={(event) => onChange(event.target.value)} className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-sm outline-none" />
+        <input id={id} type="text" dir="auto" translate="no" value={value} maxLength={maxLength} onChange={(event) => onChange(event.target.value)} className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-sm outline-none" />
       </div>
     </div>
   );
@@ -137,6 +140,7 @@ export function DateField({ label, value, onChange, hideLabel, hint, className }
         <input
           id={id}
           type="date"
+          dir="ltr"
           value={value}
           min="1900-01-01"
           max="2200-12-31"
@@ -232,15 +236,15 @@ export function Segmented<T extends string>({
             onKeyDown={(event) => {
               if (event.key === "ArrowRight" || event.key === "ArrowDown") {
                 event.preventDefault();
-                move(1, event.currentTarget);
+                move(event.key === "ArrowRight" && document.documentElement.dir === "rtl" ? -1 : 1, event.currentTarget);
               } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
                 event.preventDefault();
-                move(-1, event.currentTarget);
+                move(event.key === "ArrowLeft" && document.documentElement.dir === "rtl" ? 1 : -1, event.currentTarget);
               }
             }}
             className={cn(
-              "flex-1 rounded-md px-2 font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-              size === "sm" ? "h-7 text-xs" : "h-8 text-[13px]",
+              "min-w-0 flex-1 rounded-md px-2 py-1 font-medium whitespace-normal text-muted-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              size === "sm" ? "min-h-7 text-xs" : "min-h-8 text-[13px]",
               checked && "bg-background text-foreground shadow-xs dark:bg-input/60",
             )}
           >

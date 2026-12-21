@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { faqs } from "@/lib/faq";
-import { describeMonths, makeFormatter } from "@/lib/loan/format";
+import { ExampleCard, ExampleSavings, ReferenceRow } from "@/components/site/loan-examples";
 import { defaultScenario, encodeShare, resolve, type Resolved, type Scenario } from "@/lib/loan/scenario";
 import { siteConfig } from "@/lib/site";
 
@@ -47,7 +47,6 @@ const steps = [
 
 // The examples on this page are worked out by the calculator's own engine when the site is built.
 const START = "2027-01-01";
-const fmt = makeFormatter("USD", "en-US");
 const solved = (scenario: Scenario): Resolved => {
   const out = resolve(scenario, 2);
   if (!out.ok) throw new Error(out.error);
@@ -56,15 +55,15 @@ const solved = (scenario: Scenario): Resolved => {
 const base = solved(defaultScenario("30-year example", START));
 const extraScenario: Scenario = { ...defaultScenario("With 100 extra a month", START), extraPeriod: 100 };
 const withExtra = solved(extraScenario);
-const exampleLink = `/calculator/?s=${encodeShare({ scenarios: [base.scenario, extraScenario], currency: "USD", locale: "auto" })}`;
+const exampleLink = `/calculator/?s=${encodeShare({ scenarios: [base.scenario, extraScenario], currency: "USD", locale: "auto" })}&labels=01`;
 
 /** Reference loans from the unit tests, recalculated here by the same engine. */
 const references = [
-  { label: "200,000 at 6% over 30 years, monthly", scenario: defaultScenario("", START) },
-  { label: "100,000 at 5% over 15 years, monthly", scenario: { ...defaultScenario("", START), amount: 100000, rate: 5, termYears: 15 } },
-  { label: "200,000 at 6% over 30 years, bi-weekly", scenario: { ...defaultScenario("", START), frequency: "biweekly" as const } },
-  { label: "100,000 at 6% over 25 years, semi-annual compounding", scenario: { ...defaultScenario("", START), amount: 100000, termYears: 25, compounding: "semiannual" as const } },
-  { label: "200,000 at 6%, interest-only for 5 of 30 years", scenario: { ...defaultScenario("", START), type: "interestOnly" as const } },
+  { label: "{amount} at {rate} over {years}, monthly", scenario: defaultScenario("", START) },
+  { label: "{amount} at {rate} over {years}, monthly", scenario: { ...defaultScenario("", START), amount: 100000, rate: 5, termYears: 15 } },
+  { label: "{amount} at {rate} over {years}, bi-weekly", scenario: { ...defaultScenario("", START), frequency: "biweekly" as const } },
+  { label: "{amount} at {rate} over {years}, semi-annual compounding", scenario: { ...defaultScenario("", START), amount: 100000, termYears: 25, compounding: "semiannual" as const } },
+  { label: "{amount} at {rate}, interest-only for 5 of 30 years", scenario: { ...defaultScenario("", START), type: "interestOnly" as const } },
 ].map((r) => ({ label: r.label, result: solved(r.scenario) }));
 
 const jsonLd = {
@@ -80,13 +79,11 @@ const jsonLd = {
 };
 
 const brandButton = "h-11 bg-brand px-5 text-base text-brand-foreground hover:bg-brand/90";
-const ledgerRow = "figures grid grid-cols-[2.5rem_1fr_1fr_1fr] border-t px-3 py-2";
 
 export default function HomePage() {
   const rows = base.schedule.rows;
   const shown = [rows[0], rows[1], rows[2]];
   const last = rows[rows.length - 1];
-  const saved = withExtra.summary.saved!;
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
@@ -129,78 +126,12 @@ export default function HomePage() {
             </ul>
           </div>
 
-          <div
-            className="rounded-3xl border bg-card p-5 shadow-xl shadow-black/5 sm:p-6 dark:shadow-black/40"
-            role="img"
-            aria-label={`Example: ${fmt.money(base.summary.principal)} at 6% over 30 years has a monthly payment of ${fmt.money(base.summary.payment)}`}
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs tracking-wide text-muted-foreground uppercase">Example · {fmt.moneyRounded(base.summary.principal)} · 6% · 30 years</p>
-                <p className="figures mt-1 text-4xl font-semibold tracking-tight text-brand">{fmt.money(base.summary.payment)}</p>
-                <p className="text-sm text-muted-foreground">per month, principal and interest</p>
-              </div>
-              <div className="text-right text-sm">
-                <p className="text-muted-foreground">Total interest</p>
-                <p className="figures font-medium">{fmt.money(base.summary.totalInterest)}</p>
-              </div>
-            </div>
-            <div className="mt-5 overflow-hidden rounded-xl border text-[13px]">
-              <div className="grid grid-cols-[2.5rem_1fr_1fr_1fr] bg-muted px-3 py-2 text-xs font-medium text-muted-foreground">
-                <span>#</span>
-                <span className="text-right">Principal</span>
-                <span className="text-right">Interest</span>
-                <span className="text-right">Balance</span>
-              </div>
-              {shown.map((row) => (
-                <div key={row.n} className={ledgerRow}>
-                  <span className="text-muted-foreground">{row.n}</span>
-                  <span className="text-right">{fmt.money(row.principal)}</span>
-                  <span className="text-right">{fmt.money(row.interest)}</span>
-                  <span className="text-right">{fmt.money(row.balance)}</span>
-                </div>
-              ))}
-              <div className="border-t px-3 py-1 text-center text-muted-foreground">⋮</div>
-              <div className={ledgerRow}>
-                <span className="text-muted-foreground">{last.n}</span>
-                <span className="text-right">{fmt.money(last.principal)}</span>
-                <span className="text-right">{fmt.money(last.interest)}</span>
-                <span className="text-right">{fmt.money(last.balance)}</span>
-              </div>
-            </div>
-            <p className="mt-3 text-xs text-muted-foreground">
-              The last payment is {fmt.money(last.payment)}: adjusted so the balance ends at exactly {fmt.money(0)}.
-            </p>
-          </div>
+          <ExampleCard summary={base.summary} shown={shown} last={last} />
         </div>
       </section>
 
       {/* Extra payments example */}
-      <section className="border-y bg-paper">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_1.1fr] lg:items-center">
-          <div>
-            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">What an extra {fmt.moneyRounded(100_00)} a month does</h2>
-            <p className="mt-3 text-muted-foreground">
-              The same example loan, with {fmt.moneyRounded(100_00)} added to every payment. LoanLens runs both schedules and shows the difference, so you can read the effect of
-              any extra payment plan straight off the page.
-            </p>
-            <p className="mt-3 text-sm text-muted-foreground">This is an arithmetic illustration, not a suggestion. Whether extra payments suit a real loan depends on its terms.</p>
-          </div>
-          <dl className="grid gap-3 sm:grid-cols-3">
-            {[
-              { label: "Paid off sooner by", value: describeMonths(saved.months), note: `${saved.periods} fewer payments` },
-              { label: "Interest saved", value: fmt.moneyRounded(saved.interest), note: `${fmt.moneyRounded(withExtra.summary.totalInterest)} instead of ${fmt.moneyRounded(saved.baseInterest)}` },
-              { label: "Extra paid in", value: fmt.moneyRounded(withExtra.schedule.totals.extra), note: `over ${withExtra.summary.periods} payments` },
-            ].map((item) => (
-              <div key={item.label} className="rounded-2xl border bg-card p-5">
-                <dt className="text-sm text-muted-foreground">{item.label}</dt>
-                <dd className="mt-1 font-heading text-2xl font-semibold">{item.value}</dd>
-                <dd className="mt-1 text-xs text-muted-foreground">{item.note}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
+      <ExampleSavings summary={withExtra.summary} extra={withExtra.schedule.totals.extra} />
 
       {/* Features */}
       <section id="features" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-20 sm:px-6">
@@ -244,7 +175,7 @@ export default function HomePage() {
               </p>
             </div>
           </div>
-          <div className="overflow-hidden rounded-2xl border bg-card">
+          <div className="overflow-x-auto rounded-2xl border bg-card">
             <div className="border-b bg-muted/60 px-4 py-2.5 text-xs font-medium text-muted-foreground">Reference loans, calculated by this site&apos;s engine</div>
             <table className="w-full text-sm">
               <thead className="sr-only">
@@ -255,15 +186,7 @@ export default function HomePage() {
               </thead>
               <tbody>
                 {references.map((r) => (
-                  <tr key={r.label} className="border-b last:border-0">
-                    <th scope="row" className="px-4 py-3 text-left font-normal text-muted-foreground">
-                      {r.label}
-                    </th>
-                    <td className="figures px-4 py-3 text-right font-medium whitespace-nowrap">
-                      {fmt.number(r.result.summary.payment / 100, 2, 2)}
-                      {r.result.summary.laterPayment !== null && <span className="text-muted-foreground"> → {fmt.number(r.result.summary.laterPayment / 100, 2, 2)}</span>}
-                    </td>
-                  </tr>
+                  <ReferenceRow key={r.label + r.result.summary.loanAmount} label={r.label} summary={r.result.summary} termYears={r.result.scenario.termYears} />
                 ))}
               </tbody>
             </table>

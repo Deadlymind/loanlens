@@ -11,6 +11,7 @@ import { Segmented } from "./fields";
 export interface ChartSeries {
   key: string;
   label: string;
+  scenarioName?: boolean;
   /** A CSS colour, normally one of the --series-N variables. */
   color: string;
   values: (number | null)[];
@@ -70,14 +71,14 @@ function Legend({ series }: { series: ChartSeries[] }) {
           ) : (
             <span className="size-2.5 rounded-[3px]" style={{ background: s.color }} />
           )}
-          {s.label}
+          {s.scenarioName ? <bdi translate="no">{s.label}</bdi> : s.label}
         </li>
       ))}
     </ul>
   );
 }
 
-function Tooltip({ x, width, title, rows }: { x: number; width: number; title: string; rows: { label: string; value: string; color?: string; reference?: boolean }[] }) {
+function Tooltip({ x, width, title, rows }: { x: number; width: number; title: string; rows: { label: string; value: string; color?: string; reference?: boolean; scenarioName?: boolean }[] }) {
   const flip = x > width / 2;
   return (
     <div
@@ -86,11 +87,11 @@ function Tooltip({ x, width, title, rows }: { x: number; width: number; title: s
       role="status"
     >
       <div className="mb-1 font-medium">{title}</div>
-      {rows.map((row) => (
-        <div key={row.label} className="flex items-center justify-between gap-4 py-px">
+      {rows.map((row, index) => (
+        <div key={index} className="flex items-center justify-between gap-4 py-px">
           <span className="flex items-center gap-1.5 text-muted-foreground">
             {row.color && <span className={cn("size-2 rounded-[2px]", row.reference && "opacity-60")} style={{ background: row.color }} />}
-            {row.label}
+            {row.scenarioName ? <bdi translate="no">{row.label}</bdi> : row.label}
           </span>
           <span className="figures text-foreground">{row.value}</span>
         </div>
@@ -132,7 +133,7 @@ function Frame({ width, height, yTicks, yMax, formatAxis, xTicks, children }: Fr
   const plotHeight = height - MARGIN.top - MARGIN.bottom;
   const y = (value: number) => MARGIN.top + plotHeight - (value / yMax) * plotHeight;
   return (
-    <svg width={width} height={height} className="block" aria-hidden="true">
+    <svg width={width} height={height} direction="ltr" className="block" aria-hidden="true">
       {yTicks.map((tick) => (
         <g key={tick}>
           <line x1={MARGIN.left} x2={width - MARGIN.right} y1={y(tick)} y2={y(tick)} stroke="var(--border)" strokeWidth="1" />
@@ -281,7 +282,7 @@ export function LineChart({
             title={pointLabels[active]}
             rows={series
               .filter((s) => s.values[active] !== null && s.values[active] !== undefined)
-              .map((s) => ({ label: s.label, value: format(s.values[active] as number), color: s.reference ? "var(--muted-foreground)" : s.color, reference: s.reference }))}
+              .map((s) => ({ label: s.label, scenarioName: s.scenarioName, value: format(s.values[active] as number), color: s.reference ? "var(--muted-foreground)" : s.color, reference: s.reference }))}
           />
         )}
       </div>
@@ -407,7 +408,7 @@ export function StackedBars({
  * Card with a chart / table switch
  * ------------------------------------------------------------------------------------------- */
 
-export function DataTable({ caption, headers, rows }: { caption: string; headers: string[]; rows: string[][] }) {
+export function DataTable({ caption, headers, rows, scenarioColumns }: { caption: string; headers: string[]; rows: string[][]; scenarioColumns?: boolean }) {
   return (
     <div className="max-h-72 overflow-auto rounded-lg border" tabIndex={0} role="region" aria-label={caption}>
       <table className="w-full text-sm">
@@ -415,8 +416,8 @@ export function DataTable({ caption, headers, rows }: { caption: string; headers
         <thead className="sticky top-0 bg-muted text-xs text-muted-foreground">
           <tr>
             {headers.map((header, i) => (
-              <th key={header} scope="col" className={cn("px-3 py-2 font-medium whitespace-nowrap", i === 0 ? "text-left" : "text-right")}>
-                {header}
+              <th key={i} scope="col" className={cn("px-3 py-2 font-medium whitespace-nowrap", i === 0 ? "text-left" : "text-right")}>
+                {scenarioColumns && i > 0 ? <bdi translate="no">{header}</bdi> : header}
               </th>
             ))}
           </tr>

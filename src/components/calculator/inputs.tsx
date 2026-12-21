@@ -1,12 +1,14 @@
 "use client";
 
+import { plural } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { Plus, Trash2 } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { addMonths, type Frequency } from "@/lib/loan/dates";
 import type { Compounding, RepaymentType } from "@/lib/loan/engine";
-import { FREQUENCY_LABELS, describePeriods, type Formatter } from "@/lib/loan/format";
+import { FREQUENCY_LABELS, termWithPayments, type Formatter } from "@/lib/loan/format";
 import { newId, type Resolved, type Scenario, type SolveFor, type Unresolved } from "@/lib/loan/scenario";
 import { DateField, Explain, FieldLabel, Hint, NumberField, Segmented, SelectField, TextField } from "./fields";
 
@@ -46,11 +48,11 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
   label,
 }));
 
-function Count({ n, noun }: { n: number; noun: string }) {
+function Count({ n, changes = false }: { n: number; changes?: boolean }) {
   if (n === 0) return null;
   return (
-    <span className="ml-2 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand">
-      {n} {noun}
+    <span translate="no" className="ms-2 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand">
+      {changes ? plural(n, "{count} change", "{count} changes") : plural(n, "{count} entry", "{count} entries")}
     </span>
   );
 }
@@ -66,6 +68,7 @@ export function InputsPanel({
   fmt: Formatter;
   onChange: (patch: Partial<Scenario>) => void;
 }) {
+  useLocale();
   const perPayment = FREQUENCY_LABELS[s.frequency].per;
   const targetLabel =
     s.type === "fixedPrincipal" ? "First payment (the largest)" : s.type === "interestOnly" ? "Payment after the interest-only period" : "Payment (principal and interest)";
@@ -257,7 +260,7 @@ export function InputsPanel({
           <AccordionTrigger className="py-3.5 text-[15px] font-semibold hover:no-underline">
             <span>
               Fees and charges
-              <Count n={feeCount} noun={feeCount === 1 ? "entry" : "entries"} />
+              <Count n={feeCount} />
             </span>
           </AccordionTrigger>
           <AccordionContent className="space-y-4 pb-5">
@@ -296,7 +299,7 @@ export function InputsPanel({
           <AccordionTrigger className="py-3.5 text-[15px] font-semibold hover:no-underline">
             <span>
               Extra payments
-              <Count n={extraCount} noun={extraCount === 1 ? "entry" : "entries"} />
+              <Count n={extraCount} />
             </span>
           </AccordionTrigger>
           <AccordionContent className="space-y-4 pb-5">
@@ -339,7 +342,7 @@ export function InputsPanel({
           <AccordionTrigger className="py-3.5 text-[15px] font-semibold hover:no-underline">
             <span>
               Rate changes
-              <Count n={s.rateChanges.length} noun={s.rateChanges.length === 1 ? "change" : "changes"} />
+              <Count n={s.rateChanges.length} changes />
             </span>
           </AccordionTrigger>
           <AccordionContent className="space-y-3 pb-5">
@@ -377,7 +380,7 @@ export function InputsPanel({
       </Accordion>
       {summary && s.solve === "term" && (
         <p className="border-t px-5 py-3 text-xs text-muted-foreground">
-          Term worked out: <span className="text-foreground">{describePeriods(summary.scheduledPeriods, s.frequency)}</span> ({summary.scheduledPeriods} payments).
+          Term worked out: <span translate="no" className="text-foreground">{termWithPayments(summary.scheduledPeriods, s.frequency)}</span>.
         </p>
       )}
     </form>

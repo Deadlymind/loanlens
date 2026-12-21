@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { t } from "@/i18n";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { addMonths } from "@/lib/loan/dates";
@@ -35,6 +36,7 @@ export function CompareView({
   onSelect: (index: number) => void;
   onAdd: () => void;
 }) {
+  const points = " " + t("pts");
   const signedMoney = (d: number) => `${d > 0 ? "+" : "−"}${fmt.money(Math.abs(d))}`;
   const signed = (unit: string, digits = 0) => (d: number) => `${d > 0 ? "+" : "−"}${fmt.number(Math.abs(d), digits, digits)}${unit}`;
 
@@ -43,7 +45,7 @@ export function CompareView({
       title: "Inputs",
       lines: [
         { label: "Loan amount", text: (r) => fmt.money(r.summary.loanAmount), number: (r) => r.summary.loanAmount, delta: signedMoney },
-        { label: "Interest rate", text: (r) => fmt.percent(r.summary.rate, 3), number: (r) => r.summary.rate, delta: signed(" pts", 3) },
+        { label: "Interest rate", text: (r) => fmt.percent(r.summary.rate, 3), number: (r) => r.summary.rate, delta: signed(points, 3) },
         { label: "Term", text: (r) => describePeriods(r.summary.scheduledPeriods, r.scenario.frequency) },
         { label: "Payments", text: (r) => FREQUENCY_LABELS[r.scenario.frequency].label },
         { label: "Repayment type", text: (r) => TYPE_LABEL[r.scenario.type] },
@@ -60,12 +62,12 @@ export function CompareView({
         { label: "Total cost", text: (r) => fmt.money(r.summary.totalCost), number: (r) => r.summary.totalCost, delta: signedMoney },
         { label: "Payoff date", text: (r) => fmt.date(r.summary.payoffDate) },
         { label: "Number of payments", text: (r) => String(r.summary.periods), number: (r) => r.summary.periods, delta: signed("") },
-        { label: "Interest to principal", text: (r) => fmt.percent(r.summary.interestRatio * 100, 1, 1), number: (r) => r.summary.interestRatio * 100, delta: signed(" pts", 1) },
+        { label: "Interest to principal", text: (r) => fmt.percent(r.summary.interestRatio * 100, 1, 1), number: (r) => r.summary.interestRatio * 100, delta: signed(points, 1) },
         {
           label: "Effective annual cost (estimate)",
           text: (r) => (r.summary.effective ? fmt.percent(r.summary.effective.effective, 3, 3) : "n/a"),
           number: (r) => r.summary.effective?.effective ?? Number.NaN,
-          delta: signed(" pts", 3),
+          delta: signed(points, 3),
         },
       ],
     },
@@ -92,6 +94,7 @@ export function CompareView({
     const series: ChartSeries[] = good.map((r, i) => ({
       key: r.scenario.id,
       label: r.scenario.name,
+      scenarioName: true,
       color: COLORS[items.indexOf(r)] ?? COLORS[i],
       values: Array.from({ length }, (_, k) => (k < samples[i].length ? samples[i][k] : null)),
     }));
@@ -104,7 +107,7 @@ export function CompareView({
   if (items.length < 2) {
     return (
       <section className="rounded-2xl border border-dashed bg-card p-8 text-center">
-        <h3 className="text-lg font-semibold">Compare up to {MAX_SCENARIOS} scenarios</h3>
+        <h3 className="text-lg font-semibold">{`Compare up to ${MAX_SCENARIOS} scenarios`}</h3>
         <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
           Add a second scenario to see two loans side by side: a different rate, a shorter term, extra payments, or another payment frequency. Each new scenario starts as a
           copy of the one you are looking at.
@@ -173,7 +176,7 @@ export function CompareView({
                           <td key={item.scenario.id} className={cn("px-4 py-2.5 text-right align-top", differs && "bg-brand-soft/60")} data-differs={differs || undefined}>
                             <div className="figures font-medium">{text}</div>
                             {differs && line.delta && Number.isFinite(difference) && difference !== 0 && (
-                              <div className="figures text-xs text-muted-foreground">{line.delta(difference)}</div>
+                              <div dir="auto" translate="no" className="figures text-xs text-muted-foreground">{line.delta(difference)}</div>
                             )}
                           </td>
                         );
@@ -200,7 +203,7 @@ export function CompareView({
           title="Balance, scenario by scenario"
           description="What is still owed at each anniversary of the start date. The horizontal axis is years since the start."
           chart={<LineChart label="Line chart comparing the balance of each scenario over time" series={chart.series} pointLabels={chart.labels} xTicks={chart.ticks} format={fmt.money} formatAxis={fmt.moneyCompact} />}
-          table={<DataTable caption="Balance of each scenario by year" headers={chart.headers} rows={chart.table} />}
+          table={<DataTable caption="Balance of each scenario by year" headers={chart.headers} rows={chart.table} scenarioColumns />}
         />
       )}
     </div>

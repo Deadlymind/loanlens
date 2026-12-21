@@ -1,9 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { ArrowRight, CalendarCheck, Info, PiggyBank } from "lucide-react";
 import { rollupByYear, type Schedule, type ScheduleRow } from "@/lib/loan/engine";
-import { FREQUENCY_LABELS, describeMonths, describePeriods, type Formatter } from "@/lib/loan/format";
+import { FREQUENCY_LABELS, describeMonths, describePeriods, fewerPayments, paymentCount, termWithPayments, type Formatter } from "@/lib/loan/format";
 import type { Resolved } from "@/lib/loan/scenario";
 import { ChartCard, DataTable, LineChart, StackedBars, type ChartSeries, type XTick } from "./charts";
 import { Explain, Segmented } from "./fields";
@@ -11,6 +13,15 @@ import { Explain, Segmented } from "./fields";
 const PRINCIPAL = "var(--series-1)";
 const INTEREST = "var(--series-2)";
 const EXTRA = "var(--series-3)";
+
+// Interpolate React nodes so amounts keep their emphasis in any word order.
+function sentence(template: string, values: Record<string, string | number>) {
+  return template.split(/(\{\w+\})/).map((part, i) => {
+    const key = part.slice(1, -1);
+    if (!part.startsWith("{") || !Object.hasOwn(values, key)) return part;
+    return key === "frequency" ? values[key] : <bdi className="figures font-semibold text-foreground" key={i}>{values[key]}</bdi>;
+  });
+}
 
 function Stat({ label, value, detail, explain }: { label: string; value: string; detail?: string; explain?: React.ReactNode }) {
   return (
@@ -20,7 +31,7 @@ function Stat({ label, value, detail, explain }: { label: string; value: string;
         {explain}
       </dt>
       <dd className="figures mt-1 text-xl font-semibold tracking-tight sm:text-[22px]">{value}</dd>
-      {detail && <dd className="mt-0.5 text-xs text-muted-foreground">{detail}</dd>}
+      {detail && <dd translate="no" className="mt-0.5 text-xs text-muted-foreground">{detail}</dd>}
     </div>
   );
 }
@@ -54,6 +65,7 @@ function yearEnd(rows: ScheduleRow[], pick: (row: ScheduleRow, index: number) =>
 }
 
 export function Overview({ resolved, fmt }: { resolved: Resolved; fmt: Formatter }) {
+  const lang = useLocale();
   const { summary: s, scenario, schedule, base } = resolved;
   const frequency = FREQUENCY_LABELS[scenario.frequency];
   const hasExtras = s.saved !== null;
@@ -65,7 +77,7 @@ export function Overview({ resolved, fmt }: { resolved: Resolved; fmt: Formatter
     const dates = [scenario.startDate, ...longest.rows.map((row) => row.date)];
     const length = dates.length;
     const ticks = timeTicks(dates, fmt);
-    const pointLabels = dates.map((date, index) => (index === 0 ? `${fmt.date(date)} · start` : `${fmt.date(date)} · payment ${index}`));
+    const pointLabels = dates.map((date, index) => (index === 0 ? t("{date} · start", { date: fmt.date(date) }) : t("{date} · payment {number}", { date: fmt.date(date), number: index })));
 
     const balance: ChartSeries[] = [
       { key: "balance", label: hasExtras ? "With extra payments" : "Balance", color: PRINCIPAL, values: pad([s.principal, ...schedule.rows.map((r) => r.balance)], length) },
@@ -101,13 +113,13 @@ export function Overview({ resolved, fmt }: { resolved: Resolved; fmt: Formatter
       balanceTable: yearRows(balanceNow, balanceBase, 0),
       cumulativeTable: yearRows(interestNow, interestBase, schedule.totals.interest),
     };
-  }, [resolved, fmt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [resolved, fmt, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const bars = useMemo(() => {
     const anyExtra = schedule.totals.extra > 0;
     const groups = barsByYear
       ? rollupByYear(schedule.rows).map((y) => ({ label: String(y.year), tick: String(y.year), principal: y.principal, interest: y.interest, extra: y.extra }))
-      : schedule.rows.map((row) => ({ label: `${fmt.date(row.date)} · payment ${row.n}`, tick: row.date, principal: row.principal, interest: row.interest, extra: row.extra }));
+      : schedule.rows.map((row) => ({ label: t("{date} · payment {number}", { date: fmt.date(row.date), number: row.n }), tick: row.date, principal: row.principal, interest: row.interest, extra: row.extra }));
     const series: ChartSeries[] = [{ key: "principal", label: "Principal", color: PRINCIPAL, values: groups.map((g) => g.principal) }];
     if (anyExtra) series.push({ key: "extra", label: "Extra payments", color: EXTRA, values: groups.map((g) => g.extra) });
     series.push({ key: "interest", label: "Interest", color: INTEREST, values: groups.map((g) => g.interest) });
@@ -120,7 +132,7 @@ export function Overview({ resolved, fmt }: { resolved: Resolved; fmt: Formatter
     });
     const headers = [barsByYear ? "Year" : "Payment", "Principal", ...(anyExtra ? ["Extra payments"] : []), "Interest", "Total"];
     return { series, labels: groups.map((g) => g.label), ticks, table, headers };
-  }, [schedule, barsByYear, fmt]);
+  }, [schedule, barsByYear, fmt, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const paymentLabel =
     scenario.type === "fixedPrincipal" ? `First payment` : scenario.type === "interestOnly" && s.laterPayment !== null ? `Interest-only payment` : `Payment`;
@@ -134,32 +146,22 @@ export function Overview({ resolved, fmt }: { resolved: Resolved; fmt: Formatter
 
   // With an interest-only start, the payment that was entered is the one after that period, not the first one.
   const solvedPayment = scenario.type === "interestOnly" && s.laterPayment !== null ? s.laterPayment : s.payment;
+  const payment = fmt.money(solvedPayment);
+  const per = t(frequency.per);
   let solvedLine: React.ReactNode = null;
   if (resolved.solved.kind === "amount") {
-    solvedLine = (
-      <>
-        A payment of <b className="figures">{fmt.money(solvedPayment)}</b> {frequency.per} repays a loan of up to <b className="figures">{fmt.money(s.loanAmount)}</b>
-        {resolved.solved.price !== null && (
-          <>
-            , which with your down payment is a price of <b className="figures">{fmt.money(resolved.solved.price)}</b>
-          </>
-        )}
-        .
-      </>
-    );
+    const amount = fmt.money(s.loanAmount);
+    solvedLine = resolved.solved.price === null
+      ? sentence(t("A payment of {payment} {frequency} repays a loan of up to {amount}."), { payment, frequency: per, amount })
+      : sentence(t("A payment of {payment} {frequency} repays a loan of up to {amount}, which with your down payment is a price of {price}."), {
+          payment, frequency: per, amount, price: fmt.money(resolved.solved.price),
+        });
   } else if (resolved.solved.kind === "term") {
-    solvedLine = (
-      <>
-        Paying <b className="figures">{fmt.money(solvedPayment)}</b> {frequency.per} repays the loan in <b>{describePeriods(s.scheduledPeriods, scenario.frequency)}</b> ({s.scheduledPeriods}{" "}
-        payments).
-      </>
-    );
+    solvedLine = sentence(t("Paying {payment} {frequency} repays the loan in {term}."), {
+      payment, frequency: per, term: termWithPayments(s.scheduledPeriods, scenario.frequency),
+    });
   } else if (resolved.solved.kind === "rate") {
-    solvedLine = (
-      <>
-        These figures correspond to an annual interest rate of <b className="figures">{fmt.percent(s.rate, 3, 3)}</b>.
-      </>
-    );
+    solvedLine = sentence(t("These figures correspond to an annual interest rate of {rate}."), { rate: fmt.percent(s.rate, 3, 3) });
   }
 
   return (
@@ -167,27 +169,20 @@ export function Overview({ resolved, fmt }: { resolved: Resolved; fmt: Formatter
       <section className="overflow-hidden rounded-2xl border bg-card" aria-label="Payment">
         <div className="grid gap-6 p-5 sm:p-6 md:grid-cols-[1fr_auto] md:items-end">
           <div>
-            <p className="text-sm text-muted-foreground">
-              {paymentLabel} {frequency.per}
+            <p translate="no" className="text-sm text-muted-foreground">
+              {paymentLabel === "Payment" ? t(`Payment ${frequency.per}`) : t("{label} {frequency}", { label: t(paymentLabel), frequency: per })}
             </p>
             <p className="figures mt-1 text-4xl font-semibold tracking-tight text-brand sm:text-5xl" data-testid="payment">
               {fmt.money(s.payment)}
             </p>
-            <p className="mt-2 text-[13px] text-muted-foreground">
-              {scenario.type === "interestOnly" && s.laterPayment !== null ? (
-                <>
-                  Then <span className="figures text-foreground">{fmt.money(s.laterPayment)}</span> {frequency.per} once principal repayments start (payment{" "}
-                  {resolved.spec.interestOnlyPeriods + 1}).
-                </>
-              ) : scenario.type === "fixedPrincipal" && s.laterPayment !== null ? (
-                <>
-                  Falling each period to <span className="figures text-foreground">{fmt.money(s.laterPayment)}</span> for the last payment.
-                </>
-              ) : (
-                <>
-                  Principal and interest. Final payment: <span className="figures text-foreground">{fmt.money(s.finalPayment)}</span>.
-                </>
-              )}
+            <p translate="no" className="mt-2 text-[13px] text-muted-foreground">
+              {scenario.type === "interestOnly" && s.laterPayment !== null
+                ? sentence(t("Then {payment} {frequency} once principal repayments start (payment {number})."), {
+                    payment: fmt.money(s.laterPayment), frequency: per, number: resolved.spec.interestOnlyPeriods + 1,
+                  })
+                : scenario.type === "fixedPrincipal" && s.laterPayment !== null
+                  ? sentence(t("Falling each period to {payment} for the last payment."), { payment: fmt.money(s.laterPayment) })
+                  : sentence(t("Principal and interest. Final payment: {payment}."), { payment: fmt.money(s.finalPayment) })}
             </p>
           </div>
           {charges.length > 1 && (
@@ -199,7 +194,7 @@ export function Overview({ resolved, fmt }: { resolved: Resolved; fmt: Formatter
                 </div>
               ))}
               <div className="flex justify-between gap-6 border-t pt-1.5 font-medium">
-                <dt>Total {frequency.per}</dt>
+                <dt translate="no">{t("{label} {frequency}", { label: t("Total"), frequency: per })}</dt>
                 <dd className="figures" data-testid="outlay">
                   {fmt.money(s.outlayPerPeriod)}
                 </dd>
@@ -210,30 +205,30 @@ export function Overview({ resolved, fmt }: { resolved: Resolved; fmt: Formatter
         {solvedLine && (
           <p className="flex items-start gap-2 border-t bg-brand-soft/60 px-5 py-3 text-sm sm:px-6" data-testid="solved">
             <ArrowRight className="mt-0.5 size-4 shrink-0 text-brand" />
-            <span>{solvedLine}</span>
+            <span translate="no">{solvedLine}</span>
           </p>
         )}
       </section>
 
       <dl className="grid grid-cols-2 gap-3 xl:grid-cols-3">
-        <Stat label="Total interest" value={fmt.money(s.totalInterest)} detail={`on ${fmt.money(s.principal)} borrowed`} />
+        <Stat label="Total interest" value={fmt.money(s.totalInterest)} detail={t("on {amount} borrowed", { amount: fmt.money(s.principal) })} />
         <Stat
           label="Total cost"
           value={fmt.money(s.totalCost)}
-          detail={s.totalFees > 0 ? `amount + interest + ${fmt.money(s.totalFees)} fees` : "amount borrowed + interest"}
+          detail={s.totalFees > 0 ? t("amount + interest + {fees} fees", { fees: fmt.money(s.totalFees) }) : t("amount borrowed + interest")}
           explain={<Explain label="the total cost">Everything paid because of the loan: the amount borrowed, all the interest, and any up-front or recurring loan fees. Property tax, insurance and other charges are not included.</Explain>}
         />
-        <Stat label="Payoff date" value={fmt.date(s.payoffDate)} detail={`${s.periods} payments over ${describePeriods(s.periods, scenario.frequency)}`} />
+        <Stat label="Payoff date" value={fmt.date(s.payoffDate)} detail={t("{payments} over {duration}", { payments: paymentCount(s.periods), duration: describePeriods(s.periods, scenario.frequency) })} />
         <Stat
           label="Interest to principal"
           value={fmt.percent(s.interestRatio * 100, 1, 1)}
-          detail={`${fmt.number(s.interestRatio, 2, 2)} of interest for every ${fmt.number(1, 2, 2)} borrowed`}
+          detail={t("{interest} of interest for every {amount} borrowed", { interest: fmt.number(s.interestRatio, 2, 2), amount: fmt.number(1, 2, 2) })}
           explain={<Explain label="the interest-to-principal ratio">Total interest divided by the amount borrowed. 100% means the interest adds up to as much as the loan itself.</Explain>}
         />
         <Stat
           label="Effective annual cost (estimate)"
           value={s.effective ? fmt.percent(s.effective.effective, 3, 3) : "n/a"}
-          detail={s.effective ? `${fmt.percent(s.effective.nominal, 3, 3)} as a nominal yearly rate` : undefined}
+          detail={s.effective ? t("{rate} as a nominal yearly rate", { rate: fmt.percent(s.effective.nominal, 3, 3) }) : undefined}
           explain={
             <Explain label="the effective annual cost">
               An estimate of the yearly cost of the loan with its fees folded in. It is the rate per period at which every payment and loan fee is worth exactly the money you
@@ -244,9 +239,9 @@ export function Overview({ resolved, fmt }: { resolved: Resolved; fmt: Formatter
           }
         />
         {s.totalCharges > 0 ? (
-          <Stat label="Tax, insurance and other" value={fmt.money(s.totalCharges)} detail="over the life of the loan, on top of the total cost" />
+          <Stat label="Tax, insurance and other" value={fmt.money(s.totalCharges)} detail={t("over the life of the loan, on top of the total cost")} />
         ) : (
-          <Stat label="Fees" value={fmt.money(s.totalFees)} detail={s.upfrontFee > 0 ? `${fmt.money(s.upfrontFee)} up front${scenario.financeFee ? ", added to the loan" : ""}` : "up-front and recurring loan fees"} />
+          <Stat label="Fees" value={fmt.money(s.totalFees)} detail={s.upfrontFee > 0 ? t(scenario.financeFee ? "{amount} up front, added to the loan" : "{amount} up front", { amount: fmt.money(s.upfrontFee) }) : t("up-front and recurring loan fees")} />
         )}
       </dl>
 
@@ -256,11 +251,13 @@ export function Overview({ resolved, fmt }: { resolved: Resolved; fmt: Formatter
             <CalendarCheck className="mt-0.5 size-5 shrink-0 text-brand" />
             <div>
               <p className="text-[13px] text-muted-foreground">Time saved by extra payments</p>
-              <p className="text-lg font-semibold" data-testid="time-saved">
-                {s.saved.periods > 0 ? (s.saved.months > 0 ? describeMonths(s.saved.months) : `${s.saved.periods} ${s.saved.periods === 1 ? "payment" : "payments"}`) : "None"}
+              <p className="text-lg font-semibold" translate="no" data-testid="time-saved">
+                {s.saved.periods > 0 ? (s.saved.months > 0 ? describeMonths(s.saved.months) : paymentCount(s.saved.periods)) : t("None")}
               </p>
-              <p className="text-xs text-muted-foreground">
-                {s.saved.periods} fewer payments: done {fmt.date(s.payoffDate)} instead of {fmt.date(s.saved.basePayoffDate)}
+              <p translate="no" className="text-xs text-muted-foreground">
+                {t("{fewer}: done {payoff} instead of {original}", {
+                  fewer: fewerPayments(s.saved.periods), payoff: fmt.date(s.payoffDate), original: fmt.date(s.saved.basePayoffDate),
+                })}
               </p>
             </div>
           </div>
@@ -271,8 +268,10 @@ export function Overview({ resolved, fmt }: { resolved: Resolved; fmt: Formatter
               <p className="figures text-lg font-semibold" data-testid="interest-saved">
                 {fmt.money(s.saved.interest)}
               </p>
-              <p className="text-xs text-muted-foreground">
-                {fmt.money(s.totalInterest)} instead of {fmt.money(s.saved.baseInterest)}, after {fmt.money(schedule.totals.extra)} of extra payments
+              <p translate="no" className="text-xs text-muted-foreground">
+                {t("{interest} instead of {original}, after {extras} of extra payments", {
+                  interest: fmt.money(s.totalInterest), original: fmt.money(s.saved.baseInterest), extras: fmt.money(schedule.totals.extra),
+                })}
               </p>
             </div>
           </div>
@@ -299,7 +298,7 @@ export function Overview({ resolved, fmt }: { resolved: Resolved; fmt: Formatter
                   return (
                     <tr key={event.period} className="border-b last:border-0">
                       <th scope="row" className="py-2 pr-3 text-left font-normal">
-                        {fmt.date(event.paymentDate)} <span className="text-muted-foreground">· payment {event.period}</span>
+                        <span translate="no">{t("{date} · payment {number}", { date: fmt.date(event.paymentDate), number: event.period })}</span>
                       </th>
                       <td className="figures px-3 py-2 text-right whitespace-nowrap">
                         {fmt.percent(event.fromRate)} → {fmt.percent(event.toRate)}

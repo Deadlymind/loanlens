@@ -14,6 +14,7 @@ export interface Sheet {
   widths?: number[];
   /** Number of rows frozen at the top. */
   frozenRows?: number;
+  rtl?: boolean;
 }
 
 const escapeXml = (text: string) =>
@@ -45,8 +46,11 @@ function sheetXml(sheet: Sheet): string {
   const cols = sheet.widths?.length
     ? `<cols>${sheet.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>`
     : "";
-  const pane = sheet.frozenRows
-    ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="${sheet.frozenRows}" topLeftCell="A${sheet.frozenRows + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
+  const split = sheet.frozenRows
+    ? `<pane ySplit="${sheet.frozenRows}" topLeftCell="A${sheet.frozenRows + 1}" activePane="bottomLeft" state="frozen"/>`
+    : "";
+  const pane = split || sheet.rtl
+    ? `<sheetViews><sheetView workbookViewId="0"${sheet.rtl ? ' rightToLeft="1"' : ""}>${split}</sheetView></sheetViews>`
     : "";
   const rows = sheet.rows
     .map((row, r) => `<row r="${r + 1}">${row.map((cell, c) => cellXml(cell, `${columnName(c)}${r + 1}`)).join("")}</row>`)

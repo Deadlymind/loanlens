@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { flushSync } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -25,9 +27,26 @@ import { ScheduleView } from "./schedule-view";
 const SESSION_KEY = "loanlens:session:v1";
 const SAVED_KEY = "loanlens:saved:v1";
 const LETTERS = "ABCD";
+const BROWSER_FORMAT_KEY = "loanlens:match-browser-format";
+const AUTO_NAMES_KEY = "loanlens:automatic-names:v1";
+
+// Only the app's untouched defaults are localized. Keep names in saved loans
+// and the v1 share payload literal, even when they match a UI dictionary key.
+function displayName(name: string, automatic: boolean) {
+  if (!automatic) return name;
+  if (/^Scenario [A-D1-4]$/.test(name)) return t("Scenario {letter}", { letter: name.slice(-1) });
+  if (name === "30-year example" || name === "With 100 extra a month") return t(name);
+  return name;
+}
+
+function NameNotice({ message, name, automatic = false }: { message: string; name: string; automatic?: boolean }) {
+  useLocale();
+  return <span translate="no">{t(message, { name: displayName(name, automatic) })}</span>;
+}
 
 interface Session {
   scenarios: Scenario[];
+  automatic: boolean[];
   active: number;
   currency: string;
   locale: string;
@@ -59,17 +78,25 @@ function writeJson(key: string, value: unknown): boolean {
   }
 }
 
-function loadSession(shared: string | null): { session: Session; fromLink: "ok" | "bad" | null } {
+function loadSession(shared: string | null, labels: string): { session: Session; fromLink: "ok" | "bad" | null } {
   if (shared) {
     const decoded = decodeShare(shared);
-    if (decoded) return { session: { ...decoded, active: 0 }, fromLink: "ok" };
+    if (decoded) {
+      const automatic = decoded.scenarios.map((_, i) => labels.includes(String(i)));
+      return { session: { ...decoded, automatic, active: 0 }, fromLink: "ok" };
+    }
   }
   const stored = readJson(SESSION_KEY) as Partial<Session> | null;
   if (stored && Array.isArray(stored.scenarios) && stored.scenarios.length > 0) {
     const scenarios = stored.scenarios.slice(0, MAX_SCENARIOS).map((raw, index) => sanitizeScenario(raw, `Scenario ${LETTERS[index]}`));
+    const remembered = readJson(AUTO_NAMES_KEY);
+    const automatic = scenarios.map((item, i) =>
+      Array.isArray(remembered) ? remembered[i] === item.name : item.name === `Scenario ${LETTERS[i]}`,
+    );
     return {
       session: {
         scenarios,
+        automatic,
         active: Math.min(scenarios.length - 1, Math.max(0, Number(stored.active) || 0)),
         currency: typeof stored.currency === "string" ? stored.currency : "USD",
         locale: typeof stored.locale === "string" ? stored.locale : "auto",
@@ -77,7 +104,7 @@ function loadSession(shared: string | null): { session: Session; fromLink: "ok" 
       fromLink: shared ? "bad" : null,
     };
   }
-  return { session: { scenarios: [defaultScenario()], active: 0, currency: "USD", locale: "auto" }, fromLink: shared ? "bad" : null };
+  return { session: { scenarios: [defaultScenario()], automatic: [true], active: 0, currency: "USD", locale: "auto" }, fromLink: shared ? "bad" : null };
 }
 
 function loadSaved(): SavedItem[] {
@@ -118,7 +145,7 @@ export function Calculator() {
   );
   const params = useSearchParams();
   if (!mounted) return <CalculatorSkeleton />;
-  return <Workspace shared={params.get("s")} />;
+  return <Workspace shared={params.get("s")} labels={params.get("labels") ?? ""} />;
 }
 
 export function CalculatorSkeleton() {
@@ -137,25 +164,36 @@ export function CalculatorSkeleton() {
   );
 }
 
-function Workspace({ shared }: { shared: string | null }) {
-  const [initial] = useState(() => loadSession(shared));
+function Workspace({ shared, labels }: { shared: string | null; labels: string }) {
+  const lang = useLocale();
+  const [initial] = useState(() => loadSession(shared, labels));
   const [session, setSession] = useState<Session>(initial.session);
   const [saved, setSaved] = useState<SavedItem[]>(loadSaved);
   const [tab, setTab] = useState("overview");
   const [dialog, setDialog] = useState<null | "save" | "saved" | "share">(null);
-  const [saveName, setSaveName] = useState("");
+  const [saveName, setSaveName] = useState<string | null>(null);
   const [shareUrl, setShareUrl] = useState("");
   const [copied, setCopied] = useState(false);
   const [printedOn, setPrintedOn] = useState<string | null>(null);
 
-  const fmt = useMemo(() => makeFormatter(session.currency, session.locale), [session.currency, session.locale]);
-  const resolved = useMemo(() => session.scenarios.map((scenario) => resolve(scenario, fmt.digits)), [session.scenarios, fmt.digits]);
+  // Keep the v1 number-format setting and any explicitly selected locale intact.
+  // In automatic mode, use the interface language unless the user chose the browser.
+  const [matchBrowser, setMatchBrowser] = useState(() => readJson(BROWSER_FORMAT_KEY) === true);
+  const followLanguage = session.locale === "auto" && lang !== "en" && !matchBrowser;
+  const numberLocale = followLanguage ? lang : session.locale;
+  const fmt = useMemo(() => makeFormatter(session.currency, numberLocale), [session.currency, numberLocale]);
+  const resolved = useMemo(() => session.scenarios.map((scenario, index) => {
+    const name = lang === "en" ? scenario.name : displayName(scenario.name, session.automatic[index]);
+    return resolve({ ...scenario, name }, fmt.digits);
+  }), [session.scenarios, session.automatic, fmt.digits, lang]);
   const active = Math.min(session.active, session.scenarios.length - 1);
-  const scenario = session.scenarios[active];
   const current = resolved[active];
+  const scenario = current.scenario;
 
   useEffect(() => {
-    writeJson(SESSION_KEY, session);
+    const { automatic, ...stored } = session;
+    writeJson(SESSION_KEY, stored);
+    writeJson(AUTO_NAMES_KEY, stored.scenarios.map((item, i) => automatic[i] ? item.name : null));
   }, [session]);
 
   useEffect(() => {
@@ -165,14 +203,17 @@ function Workspace({ shared }: { shared: string | null }) {
   // A shared link is read once, then removed from the address bar so a reload keeps later edits.
   useEffect(() => {
     if (!initial.fromLink) return;
-    window.history.replaceState(null, "", window.location.pathname);
+    const address = new URL(window.location.href);
+    address.searchParams.delete("s");
+    address.searchParams.delete("labels");
+    window.history.replaceState(window.history.state, "", address);
     if (initial.fromLink === "ok") toast.success("Opened the shared scenario");
     else toast.error("That link could not be read, so your last session was opened instead");
   }, [initial.fromLink]);
 
   // Ctrl+P and the browser's own Print menu get the report too.
   useEffect(() => {
-    const before = () => flushSync(() => setPrintedOn(new Date().toLocaleDateString()));
+    const before = () => flushSync(() => setPrintedOn(new Date().toLocaleDateString(fmt.locale)));
     const after = () => setPrintedOn(null);
     window.addEventListener("beforeprint", before);
     window.addEventListener("afterprint", after);
@@ -180,13 +221,20 @@ function Workspace({ shared }: { shared: string | null }) {
       window.removeEventListener("beforeprint", before);
       window.removeEventListener("afterprint", after);
     };
-  }, []);
+  }, [fmt.locale]);
 
-  const update = (patch: Partial<Scenario>) =>
-    setSession((s) => ({ ...s, scenarios: s.scenarios.map((item, index) => (index === Math.min(s.active, s.scenarios.length - 1) ? { ...item, ...patch } : item)) }));
+  const update = (patch: Partial<Scenario>, keepName = false) =>
+    setSession((s) => {
+      const editing = Math.min(s.active, s.scenarios.length - 1);
+      return {
+        ...s,
+        automatic: patch.name === undefined || keepName ? s.automatic : s.automatic.map((auto, i) => i === editing ? false : auto),
+        scenarios: s.scenarios.map((item, i) => i === editing ? { ...item, ...patch } : item),
+      };
+    });
 
   const nextName = (scenarios: Scenario[]) => {
-    const letter = [...LETTERS].find((l) => !scenarios.some((s) => s.name === `Scenario ${l}`)) ?? String(scenarios.length + 1);
+    const letter = [...LETTERS].find((l) => !scenarios.some((s) => s.name === `Scenario ${l}` || s.name === t("Scenario {letter}", { letter: l }))) ?? String(scenarios.length + 1);
     return `Scenario ${letter}`;
   };
 
@@ -204,7 +252,7 @@ function Workspace({ shared }: { shared: string | null }) {
         lumps: source.lumps.map((l) => ({ ...l, id: newId() })),
         rateChanges: source.rateChanges.map((c) => ({ ...c, id: newId() })),
       };
-      return { ...s, scenarios: [...s.scenarios, copy], active: s.scenarios.length };
+      return { ...s, scenarios: [...s.scenarios, copy], automatic: [...s.automatic, !from], active: s.scenarios.length };
     });
   };
 
@@ -213,37 +261,38 @@ function Workspace({ shared }: { shared: string | null }) {
     const before = session;
     setSession((s) => {
       const scenarios = s.scenarios.filter((_, i) => i !== index);
-      return { ...s, scenarios, active: Math.min(scenarios.length - 1, s.active > index ? s.active - 1 : s.active) };
+      return { ...s, scenarios, automatic: s.automatic.filter((_, i) => i !== index), active: Math.min(scenarios.length - 1, s.active > index ? s.active - 1 : s.active) };
     });
-    toast(`Removed ${removed.name}`, { action: { label: "Undo", onClick: () => setSession(before) } });
+    toast(<NameNotice message="Removed {name}" name={removed.name} automatic={before.automatic[index]} />, { action: { label: "Undo", onClick: () => setSession(before) } });
   };
 
   const reset = () => {
     const before = session;
-    update({ ...defaultScenario(scenario.name), id: scenario.id });
+    update({ ...defaultScenario(session.scenarios[active].name), id: scenario.id }, true);
     toast("Scenario reset to the starting example", { action: { label: "Undo", onClick: () => setSession(before) } });
   };
 
   const exportCsv = () => {
     if (!current.ok) return;
     // The byte order mark makes Excel read the file as UTF-8.
-    download(`\ufeff${scheduleCsv(current)}`, `${fileStem(scenario.name)}.csv`, "text/csv;charset=utf-8");
+    download(`\ufeff${scheduleCsv(current)}`, `${fileStem(session.scenarios[active].name)}.csv`, "text/csv;charset=utf-8");
     toast.success("Schedule saved as CSV");
   };
   const exportXlsx = () => {
     if (!current.ok) return;
-    download(scheduleXlsx(current), `${fileStem(scenario.name)}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    download(scheduleXlsx(current), `${fileStem(session.scenarios[active].name)}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     toast.success("Schedule saved as an Excel workbook");
   };
   const print = () => {
     if (!current.ok) return;
-    flushSync(() => setPrintedOn(new Date().toLocaleDateString()));
+    flushSync(() => setPrintedOn(new Date().toLocaleDateString(fmt.locale)));
     window.print();
   };
 
   const openShare = () => {
     const encoded = encodeShare({ scenarios: session.scenarios, currency: session.currency, locale: session.locale });
-    setShareUrl(`${window.location.origin}${window.location.pathname}?s=${encoded}`);
+    const defaults = session.automatic.map((auto, i) => auto ? String(i) : "").join("");
+    setShareUrl(`${window.location.origin}${window.location.pathname}?s=${encoded}${defaults ? "&labels=" + defaults : ""}`);
     setCopied(false);
     setDialog("share");
   };
@@ -258,18 +307,18 @@ function Workspace({ shared }: { shared: string | null }) {
   };
 
   const saveScenario = () => {
-    const name = saveName.trim() || scenario.name;
+    const name = saveName?.trim() || scenario.name;
     const item: SavedItem = { id: newId(), name, savedAt: new Date().toISOString(), currency: session.currency, scenario: { ...scenario, name } };
     setSaved((list) => [item, ...list.filter((existing) => existing.name !== name)].slice(0, 100));
     setDialog(null);
-    toast.success(`Saved “${name}” in this browser`);
+    toast.success(<NameNotice message="Saved “{name}” in this browser" name={name} />);
   };
 
   const openSaved = (item: SavedItem, asNew: boolean) => {
     if (asNew) addScenario(item.scenario);
     else update({ ...item.scenario, id: scenario.id });
     setDialog(null);
-    toast.success(`Opened “${item.name}”`);
+    toast.success(<NameNotice message="Opened “{name}”" name={item.name} />);
   };
 
   const perPeriod = FREQUENCY_LABELS[scenario.frequency].per;
@@ -290,12 +339,13 @@ function Workspace({ shared }: { shared: string | null }) {
                   onClick={() => setSession((s) => ({ ...s, active: index }))}
                   className={cn("h-full max-w-44 truncate rounded-lg px-3 font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50", index !== active && "text-muted-foreground hover:text-foreground")}
                 >
-                  {item.name || "Untitled"}
+                  <bdi translate="no">{resolved[index].scenario.name || t("Untitled")}</bdi>
                 </button>
                 {session.scenarios.length > 1 && (
                   <button
                     type="button"
-                    aria-label={`Remove ${item.name}`}
+                    translate="no"
+                    aria-label={t("Remove {name}", { name: resolved[index].scenario.name || t("Untitled") })}
                     onClick={() => removeScenario(index)}
                     className="mr-1 flex size-6 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
@@ -311,7 +361,7 @@ function Workspace({ shared }: { shared: string | null }) {
             )}
           </div>
 
-          <div className="ml-auto flex flex-wrap items-center gap-1.5">
+          <div className="ms-auto flex flex-wrap items-center gap-1.5">
             <Popover>
               <PopoverTrigger asChild>
                 <Button variant="outline" size="lg">
@@ -327,9 +377,17 @@ function Workspace({ shared }: { shared: string | null }) {
                 />
                 <SelectField
                   label="Number format"
-                  value={session.locale}
-                  onChange={(locale) => setSession((s) => ({ ...s, locale }))}
-                  options={LOCALES.map((l) => ({ value: l.code, label: l.sample ? `${l.label} · ${l.sample}` : l.label }))}
+                  value={followLanguage ? "language" : session.locale}
+                  onChange={(choice) => {
+                    setMatchBrowser(choice === "auto");
+                    writeJson(BROWSER_FORMAT_KEY, choice === "auto");
+                    const locale = choice === "language" ? "auto" : choice;
+                    setSession((s) => ({ ...s, locale }));
+                  }}
+                  options={[
+                    ...(lang === "en" ? [] : [{ value: "language", label: "Match app language" }]),
+                    ...LOCALES.map((l) => ({ value: l.code, label: l.sample ? `${l.label} · ${l.sample}` : l.label })),
+                  ]}
                 />
                 <p className="text-xs leading-snug text-muted-foreground">
                   This changes the symbol and how numbers and dates are written. Amounts are not converted between currencies.
@@ -340,7 +398,7 @@ function Workspace({ shared }: { shared: string | null }) {
               variant="outline"
               size="lg"
               onClick={() => {
-                setSaveName(scenario.name);
+                setSaveName(null);
                 setDialog("save");
               }}
             >
@@ -392,7 +450,7 @@ function Workspace({ shared }: { shared: string | null }) {
 
           <div id="results" className="min-w-0 scroll-mt-20">
             <Tabs value={tab} onValueChange={setTab}>
-              <TabsList className="mb-3 h-9 w-full justify-start overflow-x-auto overflow-y-hidden sm:w-fit">
+              <TabsList className="mb-3 h-auto min-h-9 w-full max-w-full justify-start overflow-x-auto overflow-y-hidden sm:w-fit">
                 <TabsTrigger value="overview" className="px-3">Overview</TabsTrigger>
                 <TabsTrigger value="schedule" className="px-3">Schedule</TabsTrigger>
                 <TabsTrigger value="compare" className="px-3">
@@ -446,7 +504,7 @@ function Workspace({ shared }: { shared: string | null }) {
               saveScenario();
             }}
           >
-            <TextField label="Name" value={saveName} onChange={setSaveName} />
+            <TextField label="Name" value={saveName ?? scenario.name} onChange={setSaveName} />
             <DialogFooter className="mt-4">
               <Button type="button" variant="outline" onClick={() => setDialog(null)}>
                 Cancel
@@ -470,12 +528,12 @@ function Workspace({ shared }: { shared: string | null }) {
           ) : (
             <ul className="max-h-80 space-y-2 overflow-y-auto">
               {saved.map((item) => {
-                const itemFmt = item.currency === session.currency ? fmt : makeFormatter(item.currency, session.locale);
+                const itemFmt = item.currency === session.currency ? fmt : makeFormatter(item.currency, numberLocale);
                 const result = resolve(item.scenario, itemFmt.digits);
                 return (
                   <li key={item.id} className="flex items-center gap-2 rounded-xl border p-3">
                     <div className="min-w-0 flex-1">
-                      <p translate="no" className="truncate font-medium">{item.name}</p>
+                      <p translate="no" dir="auto" className="truncate font-medium">{item.name}</p>
                       <p className="figures truncate text-xs text-muted-foreground">
                         {result.ok ? `${itemFmt.money(result.summary.loanAmount)} · ${itemFmt.percent(result.summary.rate, 3)} · ${itemFmt.money(result.summary.payment)}` : "Incomplete"}
                       </p>
@@ -486,7 +544,7 @@ function Workspace({ shared }: { shared: string | null }) {
                     <Button size="sm" variant="outline" disabled={session.scenarios.length >= MAX_SCENARIOS} onClick={() => openSaved(item, true)} title="Add as another scenario to compare">
                       <Plus /> Compare
                     </Button>
-                    <Button size="icon-sm" variant="ghost" aria-label={`Delete ${item.name}`} onClick={() => setSaved((list) => list.filter((existing) => existing.id !== item.id))}>
+                    <Button size="icon-sm" variant="ghost" translate="no" aria-label={t("Delete {name}", { name: item.name })} onClick={() => setSaved((list) => list.filter((existing) => existing.id !== item.id))}>
                       <Trash2 />
                     </Button>
                   </li>
@@ -500,7 +558,7 @@ function Workspace({ shared }: { shared: string | null }) {
       <Dialog open={dialog === "share"} onOpenChange={(open) => !open && setDialog(null)}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Share {session.scenarios.length > 1 ? "these scenarios" : "this scenario"}</DialogTitle>
+            <DialogTitle>{session.scenarios.length > 1 ? "Share these scenarios" : "Share this scenario"}</DialogTitle>
             <DialogDescription>
               The link holds the numbers you entered, nothing else. Anyone who opens it sees the same calculation; nothing is stored on a server.
             </DialogDescription>
@@ -511,6 +569,7 @@ function Workspace({ shared }: { shared: string | null }) {
             </label>
             <input
               id="share-link"
+              dir="ltr"
               readOnly
               value={shareUrl}
               onFocus={(event) => event.currentTarget.select()}
