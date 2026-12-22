@@ -39,7 +39,8 @@ export const CURRENCIES: { code: string; label: string }[] = [
 ];
 
 export const LOCALES: { code: string; label: string; sample: string }[] = [
-  { code: "auto", label: "Match my browser", sample: "" },
+  { code: "auto", label: "Match app language", sample: "" },
+  { code: "browser", label: "Match my browser", sample: "" },
   { code: "en-US", label: "English (US)", sample: "1,234,567.89" },
   { code: "en-GB", label: "English (UK)", sample: "1,234,567.89" },
   { code: "en-IN", label: "English (India)", sample: "12,34,567.89" },
@@ -64,6 +65,8 @@ export interface Formatter {
   decimal: string;
   /** Minor units as a currency string: 119910 becomes "$1,199.10". */
   money: (minor: number) => string;
+  /** An amount as it is written into a field: 200000 becomes "200,000", 1199.1 becomes "1,199.10". */
+  field: (major: number) => string;
   /** Minor units with no decimals, for chart axes and compact summaries. */
   moneyRounded: (minor: number) => string;
   /** Compact form for chart axes: "$150K". */
@@ -72,12 +75,15 @@ export interface Formatter {
   number: (value: number, max?: number, min?: number) => string;
   percent: (value: number, max?: number, min?: number) => string;
   date: (iso: string) => string;
+  /** "Jan 2057" */
   monthYear: (iso: string) => string;
+  /** "January 2057" */
+  month: (iso: string) => string;
   symbol: string;
 }
 
 function safeLocale(locale: string): string | undefined {
-  if (!locale || locale === "auto") return undefined;
+  if (!locale || locale === "auto" || locale === "browser") return undefined;
   try {
     return Intl.NumberFormat.supportedLocalesOf([locale])[0];
   } catch {
@@ -85,8 +91,14 @@ function safeLocale(locale: string): string | undefined {
   }
 }
 
-export function makeFormatter(currency: string, locale: string): Formatter {
+/**
+ * `locale` decides how numbers are written. The names of the months are words, so they follow the
+ * language of the page, `words`, when the two differ.
+ */
+export function makeFormatter(currency: string, locale: string, words?: string): Formatter {
   const loc = safeLocale(locale);
+  const own = new Intl.NumberFormat(loc).resolvedOptions().locale;
+  const spoken = !words || own.split("-")[0] === words ? loc : words === "en" ? "en-GB" : words;
   const plain = currency === "NONE";
   let base: Intl.NumberFormat;
   try {
@@ -94,7 +106,7 @@ export function makeFormatter(currency: string, locale: string): Formatter {
       ? new Intl.NumberFormat(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
       : new Intl.NumberFormat(loc, { style: "currency", currency });
   } catch {
-    return makeFormatter("USD", locale);
+    return makeFormatter("USD", locale, words);
   }
   const digits = base.resolvedOptions().maximumFractionDigits ?? 2;
   const style = plain ? {} : ({ style: "currency", currency } as const);
@@ -103,8 +115,17 @@ export function makeFormatter(currency: string, locale: string): Formatter {
   // Only a comma or a point: an Arabic or Persian locale reports "٫", which the number fields cannot read back.
   const decimal = new Intl.NumberFormat(loc).formatToParts(1.5).find((p) => p.type === "decimal")?.value === "," ? "," : ".";
   const symbol = plain ? "" : (base.formatToParts(0).find((p) => p.type === "currency")?.value ?? currency);
-  const dateFull = new Intl.DateTimeFormat(loc, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
-  const dateMonth = new Intl.DateTimeFormat(loc, { year: "numeric", month: "short", timeZone: "UTC" });
+  const dateFull = new Intl.DateTimeFormat(spoken, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+  const dateMonth = new Intl.DateTimeFormat(spoken, { year: "numeric", month: "short", timeZone: "UTC" });
+  const dateLong = new Intl.DateTimeFormat(spoken, { year: "numeric", month: "long", timeZone: "UTC" });
+  // Making one of these takes longer than using it a thousand times, and tables need many.
+  const made = new Map<string, Intl.NumberFormat>();
+  const numbers = (options: Intl.NumberFormatOptions): Intl.NumberFormat => {
+    const key = `${options.style ?? ""}${options.minimumFractionDigits}-${options.maximumFractionDigits}`;
+    const known = made.get(key) ?? new Intl.NumberFormat(loc, options);
+    made.set(key, known);
+    return known;
+  };
   const toDate = (iso: string) => {
     const { year, month, day } = parts(iso);
     return new Date(Date.UTC(year, month - 1, day));
@@ -118,19 +139,26 @@ export function makeFormatter(currency: string, locale: string): Formatter {
     money: (minor) => base.format(fromMinor(minor, digits)),
     moneyRounded: (minor) => rounded.format(fromMinor(minor, digits)),
     moneyCompact: (minor) => compact.format(fromMinor(minor, digits)),
-    number: (value, max = 2, min = 0) => new Intl.NumberFormat(loc, { minimumFractionDigits: min, maximumFractionDigits: max }).format(value),
-    percent: (value, max = 3, min = 0) => new Intl.NumberFormat(loc, { style: "percent", minimumFractionDigits: min, maximumFractionDigits: max }).format(value / 100),
+    field: (major) => numbers({ minimumFractionDigits: Number.isInteger(major) ? 0 : digits, maximumFractionDigits: digits }).format(major),
+    number: (value, max = 2, min = 0) => numbers({ minimumFractionDigits: min, maximumFractionDigits: max }).format(value),
+    percent: (value, max = 3, min = 0) => numbers({ style: "percent", minimumFractionDigits: min, maximumFractionDigits: max }).format(value / 100),
     date: (iso) => dateFull.format(toDate(iso)),
     monthYear: (iso) => dateMonth.format(toDate(iso)),
+    month: (iso) => dateLong.format(toDate(iso)),
   };
 }
+
+/** What may stand next to a number without changing it: currency signs, codes such as EUR, and short names such as kr. */
+const besides = /(?:[A-Z]{1,3}(?=\p{Sc})|[A-Z]{3}(?!\p{L})|kr|zł|Kč|Fr|Rs|Rp|Ft|lei|TL|руб|грн|R)\.?|\p{Script=Arabic}[\p{Script=Arabic}.]*|[円元圆원]|[\p{Sc}%٪]/gu;
 
 /**
  * Read a number the way the chosen format writes it. "1.234,56" and "1,234.56" are both
  * understood: the format's own decimal separator wins, and a lone separator followed by exactly
- * three digits is read as a thousands separator.
+ * three digits is read as a thousands separator, unless the currency really has three decimals.
+ * "250k" and "1.2m" are understood as well. Anything else that is no number gives null: a guess
+ * would be a wrong result without a warning.
  */
-export function parseNumber(text: string, decimal: string, allowGrouping = true): number | null {
+export function parseNumber(text: string, decimal: string, allowGrouping = true, digits = 2): number | null {
   // Digits of any script (Arabic-Indic, Persian, Bengali, Devanagari, full-width Japanese) are read like
   // their Latin forms; NFKC turns the full-width ０-９ ． ， into ASCII first.
   text = text
@@ -142,9 +170,18 @@ export function parseNumber(text: string, decimal: string, allowGrouping = true)
       return String(cp - zero);
     })
     .replace(/٫/g, decimal)
-    .replace(/٬/g, "");
-  let s = text.replace(/[^\d.,\-’'\s]/g, "").replace(/[\s’']/g, "");
-  if (!s || s === "-") return null;
+    .replace(/٬/g, "")
+    .replace(/[\u200e\u200f\u061c]/g, "")
+    .replace(/[−–]/g, "-")
+    .trim();
+  let times = 1;
+  const short = allowGrouping ? /\d\s*([km])$/i.exec(text) : null;
+  if (short) {
+    times = short[1].toLowerCase() === "k" ? 1000 : 1_000_000;
+    text = text.slice(0, -1);
+  }
+  let s = text.replace(besides, "").replace(/[\s’']/g, "").replace(/^\+/, "");
+  if (!/^-?[\d.,]*\d[\d.,]*$/.test(s)) return null;
   const negative = s.startsWith("-");
   s = s.replace(/-/g, "");
   let other = decimal === "," ? "." : ",";
@@ -152,16 +189,19 @@ export function parseNumber(text: string, decimal: string, allowGrouping = true)
   // A decimal mark cannot appear twice either: 1.234.567 in a point-decimal format is grouping.
   if (s.includes(decimal) && (s.lastIndexOf(other) > s.lastIndexOf(decimal) || s.indexOf(decimal) !== s.lastIndexOf(decimal))) [decimal, other] = [other, decimal];
   if (s.includes(decimal)) {
-    s = s.split(other).join("");
     const at = s.lastIndexOf(decimal);
-    s = `${s.slice(0, at).split(decimal).join("")}.${s.slice(at + 1)}`;
+    const head = s.slice(0, at);
+    const tail = s.slice(at + 1);
+    // 200.000 in a format with a decimal point: no currency with cents has thousandths, so it is 200,000.
+    const thousands = allowGrouping && digits < 3 && times === 1 && tail.length === 3 && /^[1-9]\d{0,2}$/.test(head);
+    s = `${head.split(other).join("").split(decimal).join("")}${thousands ? "" : "."}${tail}`;
   } else if (s.includes(other)) {
     const pieces = s.split(other);
     // A field that cannot hold a thousand (a rate, a percentage) has no use for a thousands separator: 6,125 is 6.125.
     const grouped = allowGrouping && (pieces.length > 2 || (pieces[1].length === 3 && pieces[0].length > 0 && pieces[0] !== "0"));
     s = grouped ? pieces.join("") : `${pieces[0]}.${pieces[1]}`;
   }
-  const value = Number(s);
+  const value = Number(s) * times;
   if (!Number.isFinite(value)) return null;
   return negative ? -value : value;
 }
@@ -174,8 +214,11 @@ export const FREQUENCY_LABELS: Record<Frequency, { label: string; noun: string; 
   quarterly: { label: "Quarterly", noun: "quarter", per: "per quarter" },
 };
 
-/** "30 years", "24 years 7 months" or "18 months" for a number of payments. */
+/** "30 years", "24 years 7 months" or "18 months" for a number of payments. A few weekly payments are "3 weeks". */
 export function describePeriods(periods: number, frequency: Frequency): string {
+  const weeks = frequency === "weekly" ? periods : frequency === "biweekly" ? periods * 2 : 0;
+  if (weeks > 0 && weeks < 13) return plural(weeks, "{count} week", "{count} weeks");
+  if (frequency === "semimonthly" && periods === 1) return plural(15, "{count} day", "{count} days");
   const months = Math.round((periods * 12) / PERIODS_PER_YEAR[frequency]);
   return describeMonths(months);
 }

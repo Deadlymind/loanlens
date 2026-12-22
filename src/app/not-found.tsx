@@ -1,36 +1,21 @@
-import { LanguageMenu } from "./language";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { LogoMark } from "@/components/site/logo";
 
-export const metadata = {
-  title: { absolute: "Page not found · LoanLens" },
-  robots: { index: false },
-};
+export const metadata: Metadata = { title: { absolute: "Page not found | LoanLens" }, robots: { index: false } };
+
 export default function NotFound() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-5 px-4 py-24 text-center">
-      <LogoMark className="size-10" />
-      <div>
-        <p className="text-sm font-medium text-brand">404</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">
-          This page could not be found
-        </h1>
-        <p className="mt-2 text-muted-foreground">
-          The link may be broken, or the page may have moved.
-        </p>
-      </div>
-      <div className="flex gap-3">
-        <Button asChild variant="outline">
-          <Link href="/">Home</Link>
-        </Button>
-        <Button asChild>
-          <Link href="/calculator/">Open the calculator</Link>
-        </Button>
-      </div>
-      <div className="ld-missing">
-        <LanguageMenu />
-      </div>
-    </main>
+    <div className="lost">
+      <h1>You are off the path</h1>
+      <p className="lead">There is no page at this address. The link may be old, or a letter is missing.</p>
+      <p>
+        <Link className="button" href="/calculator/">
+          Open the calculator
+        </Link>{" "}
+        <Link className="quiet" href="/">
+          Home
+        </Link>
+      </p>
+    </div>
   );
 }

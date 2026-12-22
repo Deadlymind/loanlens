@@ -32,22 +32,25 @@ export function solveAmount(payment: number, i: number, periods: number, type: R
 /**
  * The smallest number of payments that repays `principal` when each payment is `payment`.
  * Returns null when the payment never clears the loan (it does not even cover the interest).
+ *
+ * It is the exact inverse of the payment as it is shown, rounded to whole minor units: 200,000 at 6%
+ * over 360 months costs 1,199.10 a month, and 1,199.10 a month takes 360 months, not 361.
  */
 export function solveTerm(principal: number, payment: number, i: number, type: RepaymentType, io: number, maxPeriods: number): number | null {
   if (payment <= 0 || principal <= 0) return null;
+  let amortizing: number;
   if (type === "fixedPrincipal") {
     const room = payment - principal * i;
     if (room <= 0) return null;
-    const periods = Math.max(1, Math.ceil(principal / room - 1e-9));
-    return periods > maxPeriods ? null : periods;
-  }
-  let amortizing: number;
-  if (i === 0) amortizing = Math.ceil(principal / payment - 1e-9);
+    amortizing = Math.ceil(principal / room - 1e-9);
+  } else if (i === 0) amortizing = Math.ceil(principal / payment - 1e-9);
   else {
     if (payment <= principal * i) return null;
     amortizing = Math.ceil(-Math.log1p(-(principal * i) / payment) / Math.log1p(i) - 1e-9);
   }
-  const periods = Math.max(1, amortizing) + (type === "interestOnly" ? io : 0);
+  let periods = Math.max(1, amortizing) + (type === "interestOnly" ? io : 0);
+  const least = type === "interestOnly" ? io + 1 : 1;
+  while (periods > least && targetPaymentFor(principal, i, periods - 1, type, io) <= payment) periods--;
   return periods > maxPeriods ? null : periods;
 }
 

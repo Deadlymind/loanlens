@@ -41,6 +41,9 @@ export function levelPayment(principal: number, i: number, n: number): number {
   return roundHalfUp(principal * annuityFactor(i, n));
 }
 
+/** A loan whose payment is kept when the rate rises runs on until it is repaid. After this many years it counts as endless. */
+export const LONGEST_YEARS = 100;
+
 export interface LumpSum {
   date: string;
   amount: number;
@@ -72,8 +75,12 @@ export interface LoanSpec {
   extraAnnual: number;
   /** Calendar month (1 to 12) in which the annual extra is paid. */
   extraAnnualMonth: number;
+  /** The regular and annual extras count from this day on. Left out: from the first payment. Lump sums have dates of their own. */
+  extraFrom?: string;
   lumpSums: LumpSum[];
   rateChanges: RateChange[];
+  /** At a rate change the payment stays as it is and the end moves. Otherwise the end stays and the payment changes. */
+  keepPayment?: boolean;
   feePerPeriod: number;
   taxPerPeriod: number;
   insurancePerPeriod: number;
@@ -128,6 +135,10 @@ export interface Schedule {
   rateEvents: RateEvent[];
   /** True when a fixed payment was too small to cover a period's interest. */
   paymentBelowInterest: boolean;
+  /** True when the payment was kept and no longer repays the loan. The rows then stop after LONGEST_YEARS. */
+  neverEnds: boolean;
+  /** The part of the lump sums that found nothing left to repay. */
+  lumpsUnused: number;
 }
 
 export function emptyTotals(): ScheduleTotals {
@@ -166,12 +177,18 @@ export function initialPayment(spec: LoanSpec): number {
  * Extra payments never lower the regular payment. When a payment has to be recalculated (at a
  * rate change, or when an interest-only period ends) it is based on the balance the loan would
  * have had with no extra payments, so extras always shorten the loan instead.
+ *
+ * With `keepPayment` a rate change leaves the payment alone and the loan ends sooner or later than
+ * planned. A rest of less than a twentieth of a payment is then paid along with the last one.
  */
 export function buildSchedule(spec: LoanSpec): Schedule {
   const periods = Math.max(1, Math.round(spec.periods));
   const io = spec.type === "interestOnly" ? Math.min(Math.max(0, Math.round(spec.interestOnlyPeriods)), periods - 1) : 0;
   const changes = [...spec.rateChanges].sort((a, b) => a.date.localeCompare(b.date));
   const lumps = [...spec.lumpSums].filter((l) => l.amount > 0).sort((a, b) => a.date.localeCompare(b.date));
+
+  const keeps = spec.keepPayment === true && spec.type !== "fixedPrincipal" && changes.length > 0;
+  const end = keeps ? LONGEST_YEARS * PERIODS_PER_YEAR[spec.frequency] : periods;
 
   let rate = spec.annualRate;
   let i = periodicRate(rate, spec.frequency, spec.compounding);
@@ -186,12 +203,13 @@ export function buildSchedule(spec: LoanSpec): Schedule {
   let lumpIndex = 0;
   let annualPaidInYear = Number.NaN;
   let paymentBelowInterest = false;
+  let lumpsUnused = 0;
 
   const rows: ScheduleRow[] = [];
   const totals = emptyTotals();
   const rateEvents: RateEvent[] = [];
 
-  for (let k = 1; k <= periods && balance > 0; k++) {
+  for (let k = 1; k <= end && balance > 0; k++) {
     const periodStart = paymentDate(spec.startDate, spec.frequency, k - 1);
     const date = paymentDate(spec.startDate, spec.frequency, k);
 
@@ -206,13 +224,13 @@ export function buildSchedule(spec: LoanSpec): Schedule {
       changeIndex++;
     }
     const amortizing = spec.type === "standard" || (spec.type === "interestOnly" && k > io);
-    if (fromRate !== null) {
-      i = periodicRate(rate, spec.frequency, spec.compounding);
-      // Re-spread the remaining balance over the payments still scheduled.
-      if (amortizing) level = levelPayment(scheduled, i, periods - k + 1);
-    } else if (spec.type === "interestOnly" && k === io + 1) {
+    if (fromRate !== null) i = periodicRate(rate, spec.frequency, spec.compounding);
+    if (spec.type === "interestOnly" && k === io + 1) {
       // A payment that was solved for the starting rate no longer fits after a rate change: work it out again.
       level = (rate === spec.annualRate ? spec.fixedPayment : undefined) ?? levelPayment(scheduled, i, periods - io);
+    } else if (fromRate !== null && amortizing && !keeps) {
+      // Re-spread the remaining balance over the payments still scheduled.
+      level = levelPayment(scheduled, i, periods - k + 1);
     }
 
     const interest = roundHalfUp(balance * i);
@@ -224,25 +242,30 @@ export function buildSchedule(spec: LoanSpec): Schedule {
       principal = Math.max(0, level - interest);
     }
     // Final payment: clear whatever is left, whether that is a little more or less than usual.
-    if (k === periods || principal > balance) principal = balance;
+    if (principal > balance || (keeps ? amortizing && principal > 0 && balance - principal <= level / 20 : k === periods)) principal = balance;
 
-    let wanted = spec.extraPerPeriod;
-    if (spec.extraAnnual > 0) {
+    const extrasCount = !spec.extraFrom || date >= spec.extraFrom;
+    let wanted = extrasCount ? spec.extraPerPeriod : 0;
+    if (extrasCount && spec.extraAnnual > 0) {
       // Paid once a year, on the first payment date in or after the chosen month. A quarterly loan may
       // have no payment in that month at all, and the extra must not be skipped for the whole year.
       const { year, month } = parts(date);
       const dueYear = month >= spec.extraAnnualMonth ? year : year - 1;
       const dueMonth = `${dueYear}-${String(spec.extraAnnualMonth).padStart(2, "0")}`;
-      if (dueYear !== annualPaidInYear && (month === spec.extraAnnualMonth || dueMonth > spec.startDate.slice(0, 7))) {
+      const since = spec.extraFrom && spec.extraFrom > spec.startDate ? spec.extraFrom.slice(0, 7) : null;
+      if (dueYear !== annualPaidInYear && (month === spec.extraAnnualMonth || (dueMonth > spec.startDate.slice(0, 7) && (since === null || dueMonth >= since)))) {
         wanted += spec.extraAnnual;
         annualPaidInYear = dueYear;
       }
     }
+    let lump = 0;
     while (lumpIndex < lumps.length && lumps[lumpIndex].date <= date) {
-      wanted += lumps[lumpIndex].amount;
+      lump += lumps[lumpIndex].amount;
       lumpIndex++;
     }
+    wanted += lump;
     const extra = Math.max(0, Math.min(balance - principal, wanted));
+    lumpsUnused += Math.min(lump, wanted - extra);
     balance -= principal + extra;
     if (amortizing) scheduled = Math.max(0, scheduled - Math.max(0, level - roundHalfUp(scheduled * i)));
 
@@ -277,7 +300,9 @@ export function buildSchedule(spec: LoanSpec): Schedule {
     previousPayment = row.payment;
   }
 
-  return { rows, totals, rateEvents, paymentBelowInterest };
+  for (; lumpIndex < lumps.length; lumpIndex++) lumpsUnused += lumps[lumpIndex].amount;
+
+  return { rows, totals, rateEvents, paymentBelowInterest, neverEnds: balance > 0, lumpsUnused };
 }
 
 export interface YearRow extends ScheduleTotals {

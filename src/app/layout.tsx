@@ -1,58 +1,43 @@
-import { LanguageRuntime } from "./language";
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Instrument_Sans, JetBrains_Mono } from "next/font/google";
-import { ThemeProvider } from "@/components/site/theme-provider";
-import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { Kumbh_Sans } from "next/font/google";
+import type { ReactNode } from "react";
+import { Shell } from "@/components/shell";
+import { Arrive } from "@/kit/Arrive";
 import { siteConfig } from "@/lib/site";
+import { LanguageRuntime } from "./language";
 import "./globals.css";
 
-const body = Instrument_Sans({ variable: "--font-body", subsets: ["latin"] });
-const display = Fraunces({ variable: "--font-display", subsets: ["latin"], axes: ["opsz"] });
-const figures = JetBrains_Mono({ variable: "--font-figures", subsets: ["latin"] });
+const kumbh = Kumbh_Sans({ variable: "--font-kumbh", subsets: ["latin", "latin-ext"], display: "swap" });
+
+const title = `${siteConfig.name}: ${siteConfig.tagline}`;
+const card = { url: "/social/en.png", width: 1200, height: 630, alt: "A loan drawn as a mountain, blue for the loan and coral for its interest" };
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
-  title: {
-    default: `${siteConfig.name} — ${siteConfig.tagline}`,
-    template: `%s · ${siteConfig.name}`,
-  },
+  title: { default: title, template: `%s | ${siteConfig.name}` },
   description: siteConfig.description,
   keywords: siteConfig.keywords,
   applicationName: siteConfig.name,
   alternates: { canonical: "/" },
-  openGraph: {
-    type: "website",
-    siteName: siteConfig.name,
-    title: `${siteConfig.name} — ${siteConfig.tagline}`,
-    description: siteConfig.description,
-    url: "/",
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "LoanLens — free loan and mortgage calculator with a full amortization schedule" }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `${siteConfig.name} — ${siteConfig.tagline}`,
-    description: siteConfig.description,
-    images: ["/og.png"],
-  },
+  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml", sizes: "any" }], apple: "/icons/apple.png" },
+  openGraph: { type: "website", siteName: siteConfig.name, title, description: siteConfig.description, url: "/", images: [card] },
+  twitter: { card: "summary_large_image", title, description: siteConfig.description, images: ["/social/en.png"] },
   robots: { index: true, follow: true },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0d14" },
+    { media: "(prefers-color-scheme: light)", color: "#dce8f3" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d1b2e" },
   ],
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${body.variable} ${display.variable} ${figures.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
-          <Toaster position="bottom-right" richColors closeButton />
-        </ThemeProvider>
+    <html lang="en" className={kumbh.variable} suppressHydrationWarning>
+      <body>
+        <Arrive />
+        <Shell>{children}</Shell>
         <LanguageRuntime />
       </body>
     </html>

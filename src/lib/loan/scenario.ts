@@ -29,7 +29,10 @@ export interface DatedRate {
 /** What the form edits. Money is in major units (dollars), exactly as typed. */
 export interface Scenario {
   id: string;
+  /** What the visitor calls it. Empty: the app names it after its letter, see `slot`. */
   name: string;
+  /** 0 to 3 for the letters A to D. */
+  slot: number;
   solve: SolveFor;
   amountMode: "loan" | "price";
   amount: number;
@@ -56,12 +59,19 @@ export interface Scenario {
   extraPeriod: number;
   extraAnnual: number;
   extraAnnualMonth: number;
+  /** The first day on which the regular and annual extras count. Empty: from the first payment. */
+  extraFrom: string;
   lumps: DatedAmount[];
   rateChanges: DatedRate[];
+  /** What a rate change moves: the payment, or the end of the loan. */
+  onRateChange: "payment" | "end";
 }
 
 export const MAX_SCENARIOS = 4;
 export const MAX_TERM_YEARS = 60;
+export const MAX_NAME = 60;
+/** Lump sums and rate changes, each. */
+export const MAX_DATED = 20;
 
 let counter = 0;
 export function newId(): string {
@@ -69,10 +79,12 @@ export function newId(): string {
   return `${Date.now().toString(36)}${counter.toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
 }
 
+/** Links from the old version leave out what equals these values: they must not change. */
 export function defaultScenario(name = "Scenario A", startDate = todayIso()): Scenario {
   return {
     id: newId(),
     name,
+    slot: 0,
     solve: "payment",
     amountMode: "loan",
     amount: 200000,
@@ -98,10 +110,27 @@ export function defaultScenario(name = "Scenario A", startDate = todayIso()): Sc
     extraPeriod: 0,
     extraAnnual: 0,
     extraAnnualMonth: 1,
+    extraFrom: "",
     lumps: [],
     rateChanges: [],
+    onRateChange: "payment",
   };
 }
+
+/** Things worth knowing about a result, so that nothing typed in is dropped without a word. */
+export type Note =
+  /** A payment did not even cover the interest of its period. */
+  | { kind: "belowInterest" }
+  /** Rounding the payment to whole cents leaves this much for the last one. */
+  | { kind: "bigLast"; payment: number; usual: number }
+  /** Rounding the payment up ends the loan this many payments before the term is over. */
+  | { kind: "endsEarly"; count: number }
+  /** So much of the lump sums came too late or was more than what was left. */
+  | { kind: "lumpsUnused"; amount: number }
+  | { kind: "lumpBeforeStart"; date: string }
+  | { kind: "rateBeforeStart"; date: string; rate: number }
+  | { kind: "rateAfterEnd"; date: string }
+  | { kind: "extraAfterEnd"; date: string };
 
 export interface Summary {
   /** Amount borrowed before any financed fee. */
@@ -151,7 +180,7 @@ export interface Resolved {
   summary: Summary;
   /** What a "solve for" mode worked out, already folded into the summary. */
   solved: { kind: SolveFor; price: number | null };
-  notes: string[];
+  notes: Note[];
 }
 
 export interface Unresolved {
@@ -173,7 +202,7 @@ export function resolve(scenario: Scenario, digits: number): Resolved | Unresolv
   const fail = (error: string): Unresolved => ({ ok: false, scenario, error });
   const n = PERIODS_PER_YEAR[s.frequency];
   const money = (value: number) => Math.max(0, toMinor(num(value), digits));
-  const notes: string[] = [];
+  const notes: Note[] = [];
 
   if (!isIsoDate(s.startDate)) return fail("Enter a valid start date.");
   const startingRate = num(s.rate, -1);
@@ -269,8 +298,10 @@ export function resolve(scenario: Scenario, digits: number): Resolved | Unresolv
     extraPerPeriod: money(s.extraPeriod),
     extraAnnual: money(s.extraAnnual),
     extraAnnualMonth: Math.min(12, Math.max(1, Math.round(num(s.extraAnnualMonth, 1)))),
+    extraFrom: isIsoDate(s.extraFrom) ? s.extraFrom : undefined,
     lumpSums,
     rateChanges,
+    keepPayment: s.onRateChange === "end",
     feePerPeriod: money(s.periodFee),
     taxPerPeriod: roundHalfUp(money(s.taxYear) / n),
     insurancePerPeriod: roundHalfUp(money(s.insuranceYear) / n),
@@ -279,15 +310,27 @@ export function resolve(scenario: Scenario, digits: number): Resolved | Unresolv
 
   const schedule = buildSchedule(spec);
   const hasExtras = spec.extraPerPeriod > 0 || spec.extraAnnual > 0 || lumpSums.length > 0;
-  const base = hasExtras ? buildSchedule({ ...spec, extraPerPeriod: 0, extraAnnual: 0, lumpSums: [] }) : schedule;
   if (schedule.rows.length === 0) return fail("Enter a loan amount greater than zero.");
-  if (schedule.paymentBelowInterest) {
-    notes.push("In at least one period the payment was smaller than the interest due, so that period was treated as interest only.");
-  }
+  if (schedule.neverEnds) return fail("At the new rate the payment no longer covers the interest, so this loan would never end. Let the payment change with the rate, or add an extra payment.");
+  const plain = hasExtras ? buildSchedule({ ...spec, extraPerPeriod: 0, extraAnnual: 0, lumpSums: [] }) : schedule;
+  // With the payment kept, only the extras may be what brings the loan to an end. Then there is nothing to compare with.
+  const base = plain.neverEnds ? schedule : plain;
 
   const rows = schedule.rows;
   const first = rows[0];
   const last = rows[rows.length - 1];
+  const usual = rows.length > 1 ? rows[rows.length - 2].payment : last.payment;
+  if (schedule.paymentBelowInterest) notes.push({ kind: "belowInterest" });
+  if (last.payment > usual * 1.5 && !(s.type === "interestOnly" && periods - io === 1)) notes.push({ kind: "bigLast", payment: last.payment, usual });
+  if (!hasExtras && spec.keepPayment !== true && s.solve !== "term" && rows.length < periods) notes.push({ kind: "endsEarly", count: periods - rows.length });
+  if (schedule.lumpsUnused > 0) notes.push({ kind: "lumpsUnused", amount: schedule.lumpsUnused });
+  for (const { date } of lumpSums) if (date < s.startDate) notes.push({ kind: "lumpBeforeStart", date });
+  for (const change of rateChanges) {
+    if (change.date < s.startDate) notes.push({ kind: "rateBeforeStart", date: change.date, rate: change.rate });
+    // The last period starts one payment before the last date: from then on a new rate finds nothing to work on.
+    else if (change.date > (rows.length > 1 ? rows[rows.length - 2].date : s.startDate)) notes.push({ kind: "rateAfterEnd", date: change.date });
+  }
+  if (spec.extraFrom && spec.extraFrom > last.date && (spec.extraPerPeriod > 0 || spec.extraAnnual > 0)) notes.push({ kind: "extraAfterEnd", date: spec.extraFrom });
   let laterPayment: number | null = null;
   if (s.type === "interestOnly" && io > 0 && rows.length > io) laterPayment = rows[io].payment;
   if (s.type === "fixedPrincipal" && rows.length > 1) laterPayment = last.payment;
@@ -316,7 +359,7 @@ export function resolve(scenario: Scenario, digits: number): Resolved | Unresolv
     payoffDate: last.date,
     interestRatio: principal > 0 ? schedule.totals.interest / principal : 0,
     effective: effectiveCost(schedule, principal - upfrontFee, s.frequency),
-    saved: hasExtras
+    saved: hasExtras && !plain.neverEnds
       ? {
           interest: base.totals.interest - schedule.totals.interest,
           periods: base.rows.length - rows.length,
@@ -349,14 +392,17 @@ const oneOf = <T extends string>(value: unknown, options: readonly T[], fallback
 const bounded = (value: unknown, fallback: number, min = 0, max = 1e13) => Math.min(max, Math.max(min, num(value, fallback)));
 
 /** Rebuild a scenario from untrusted data (a shared link or old saved data), keeping only valid fields. */
-export function sanitizeScenario(input: unknown, fallbackName = "Scenario"): Scenario {
-  const d = defaultScenario(fallbackName);
+export function sanitizeScenario(input: unknown, fallbackName = "Scenario", slot = 0): Scenario {
+  const d = { ...defaultScenario(fallbackName), slot };
   if (!input || typeof input !== "object") return d;
   const raw = input as Record<string, unknown>;
   const list = (value: unknown) => (Array.isArray(value) ? value.slice(0, 50) : []);
+  // Cut by characters, not by code units: half an emoji is no name.
+  const name = typeof raw.name === "string" ? [...raw.name.trim()].slice(0, MAX_NAME).join("") : "";
   return {
     id: newId(),
-    name: typeof raw.name === "string" && raw.name.trim() ? raw.name.trim().slice(0, 40) : fallbackName,
+    name: name || fallbackName,
+    slot: Math.round(bounded(raw.slot, slot, 0, MAX_SCENARIOS - 1)),
     solve: oneOf(raw.solve, SOLVES, d.solve),
     amountMode: oneOf(raw.amountMode, ["loan", "price"] as const, d.amountMode),
     amount: bounded(raw.amount, d.amount),
@@ -382,12 +428,14 @@ export function sanitizeScenario(input: unknown, fallbackName = "Scenario"): Sce
     extraPeriod: bounded(raw.extraPeriod, 0),
     extraAnnual: bounded(raw.extraAnnual, 0),
     extraAnnualMonth: Math.round(bounded(raw.extraAnnualMonth, 1, 1, 12)),
+    extraFrom: isIsoDate(raw.extraFrom) ? raw.extraFrom : "",
     lumps: list(raw.lumps)
       .filter((l): l is { date: string; amount: number } => !!l && typeof l === "object" && isIsoDate((l as DatedAmount).date))
       .map((l) => ({ id: newId(), date: l.date, amount: bounded(l.amount, 0) })),
     rateChanges: list(raw.rateChanges)
       .filter((c): c is { date: string; rate: number } => !!c && typeof c === "object" && isIsoDate((c as DatedRate).date))
       .map((c) => ({ id: newId(), date: c.date, rate: bounded(c.rate, 0, 0, 100) })),
+    onRateChange: oneOf(raw.onRateChange, ["payment", "end"] as const, d.onRateChange),
   };
 }
 
@@ -412,10 +460,11 @@ function fromBase64Url(encoded: string): string {
 /** Pack scenarios into a URL-safe string. Only fields that differ from the defaults are kept. */
 export function encodeShare(state: SharedState): string {
   const defaults = defaultScenario("", "") as unknown as Record<string, unknown>;
-  const scenarios = state.scenarios.map((scenario) => {
-    const out: Record<string, unknown> = {};
+  const scenarios = state.scenarios.map((scenario, index) => {
+    // The letter follows from the place in the list, unless loans were removed before it.
+    const out: Record<string, unknown> = scenario.slot === index ? {} : { slot: scenario.slot };
     for (const [key, value] of Object.entries(scenario)) {
-      if (key === "id") continue;
+      if (key === "id" || key === "slot") continue;
       if (key === "lumps") {
         if (scenario.lumps.length) out.lumps = scenario.lumps.map(({ date, amount }) => ({ date, amount }));
       } else if (key === "rateChanges") {
@@ -432,7 +481,7 @@ export function decodeShare(encoded: string): SharedState | null {
     const data = JSON.parse(fromBase64Url(encoded)) as { v?: number; c?: unknown; l?: unknown; s?: unknown };
     if (!data || data.v !== 1 || !Array.isArray(data.s) || data.s.length === 0) return null;
     return {
-      scenarios: data.s.slice(0, MAX_SCENARIOS).map((raw, index) => sanitizeScenario(raw, `Scenario ${"ABCD"[index]}`)),
+      scenarios: data.s.slice(0, MAX_SCENARIOS).map((raw, index) => sanitizeScenario(raw, "", index)),
       currency: typeof data.c === "string" ? data.c.slice(0, 8) : "USD",
       locale: typeof data.l === "string" ? data.l.slice(0, 16) : "auto",
     };
