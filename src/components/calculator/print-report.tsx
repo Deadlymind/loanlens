@@ -18,7 +18,7 @@ export function PrintReport({ resolved, fmt, printedOn }: { resolved: Resolved; 
   const charges = (r: { fee: number; tax: number; insurance: number; other: number }) => r.fee + r.tax + r.insurance + r.other;
   const t = schedule.totals;
   return (
-    <div className="hidden text-[10.5px] leading-snug text-black print:block" data-testid="print-report" data-export="" lang={lang} dir={rtl() ? "rtl" : "ltr"}>
+    <div className="hidden text-[10.5px] leading-snug text-black print:block [overflow-wrap:anywhere] [&_table]:text-[9px] [&_th]:hyphens-auto" data-testid="print-report" data-export="" lang={lang} dir={rtl() ? "rtl" : "ltr"}>
       <header className="mb-4 flex items-end justify-between border-b-2 border-black pb-2">
         <div>
           <p className="text-[9px] tracking-widest uppercase">{translate("LoanLens · loan report")}</p>
@@ -32,7 +32,13 @@ export function PrintReport({ resolved, fmt, printedOn }: { resolved: Resolved; 
         {pairs.map((pair) => (
           <div key={pair.label} className="flex justify-between gap-4 border-b border-black/10 py-0.5">
             <dt>{translate(pair.label)}</dt>
-            <dd dir="auto" className="figures text-end">{pair.minor !== undefined ? fmt.money(pair.minor) : pair.rate !== undefined ? fmt.number(pair.rate, 3) : pair.text && isIsoDate(pair.text) ? fmt.date(pair.text) : pair.text}</dd>
+            <dd dir="auto" className="figures text-end">
+              {pair.label === "Rate changes"
+                ? resolved.spec.rateChanges.map((change) => `${fmt.date(change.date)} · ${fmt.percent(change.rate, 5)}`).join(" / ")
+                : pair.label === "Interest per 1.00 of principal" ? fmt.number(resolved.summary.interestRatio, 4, 4)
+                : pair.minor !== undefined ? fmt.money(pair.minor) : pair.rate !== undefined ? fmt.number(pair.rate, 3)
+                : pair.text && isIsoDate(pair.text) ? fmt.date(pair.text) : pair.text}
+            </dd>
           </div>
         ))}
       </dl>

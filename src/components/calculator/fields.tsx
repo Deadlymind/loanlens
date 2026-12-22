@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type ReactNode } from "react";
+import { plural } from "@/i18n";
 import { CircleHelp } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { parseNumber, type Formatter } from "@/lib/loan/format";
@@ -70,7 +71,14 @@ export function NumberField({ label, value, onChange, fmt, kind = "plain", suffi
   const places = decimals ?? (kind === "money" ? fmt.digits : kind === "percent" ? 5 : 0);
   const shown = draft ?? fmt.number(value, places);
   const prefix = kind === "money" ? fmt.symbol : "";
-  const tail = suffix ?? (kind === "percent" ? "%" : "");
+  // The editable field already contains the number. Use the same grammatical
+  // unit as the summary while keeping that number editable.
+  const timeUnit = suffix === "years" || suffix === "months";
+  const tail = timeUnit
+    ? (suffix === "years"
+        ? plural(value, "{count} year", "{count} years")
+        : plural(value, "{count} month", "{count} months")).replace(String(value), "").trim()
+    : suffix ?? (kind === "percent" ? "%" : "");
   return (
     <div className={className}>
       {hideLabel ? (
@@ -83,7 +91,7 @@ export function NumberField({ label, value, onChange, fmt, kind = "plain", suffi
         </FieldLabel>
       )}
       <div className={box}>
-        {prefix && <span className="pl-2.5 text-sm text-muted-foreground select-none">{prefix}</span>}
+        {prefix && <span className="ps-2.5 text-sm text-muted-foreground select-none">{prefix}</span>}
         <input
           id={id}
           type="text"
@@ -106,7 +114,7 @@ export function NumberField({ label, value, onChange, fmt, kind = "plain", suffi
           onBlur={() => setDraft(null)}
           className="figures h-full min-w-0 flex-1 bg-transparent px-2.5 text-sm outline-none"
         />
-        {tail && <span className="pr-2.5 text-sm text-muted-foreground select-none">{tail}</span>}
+        {tail && <span translate={timeUnit ? "no" : undefined} className="pe-2.5 text-sm text-muted-foreground select-none">{tail}</span>}
       </div>
       {hint && <Hint>{hint}</Hint>}
     </div>

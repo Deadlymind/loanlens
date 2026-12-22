@@ -172,8 +172,10 @@ function Workspace({ shared, labels }: { shared: string | null; labels: string }
   const [tab, setTab] = useState("overview");
   const [dialog, setDialog] = useState<null | "save" | "saved" | "share">(null);
   const [saveName, setSaveName] = useState<string | null>(null);
-  const [shareUrl, setShareUrl] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [shareLink, setShareLink] = useState("");
+  const [copiedLink, setCopiedLink] = useState("");
+  const shareUrl = lang === "en" ? shareLink : `${shareLink}&lang=${lang}`;
+  const copied = copiedLink === shareUrl;
   const [printedOn, setPrintedOn] = useState<string | null>(null);
 
   // Keep the v1 number-format setting and any explicitly selected locale intact.
@@ -292,14 +294,14 @@ function Workspace({ shared, labels }: { shared: string | null; labels: string }
   const openShare = () => {
     const encoded = encodeShare({ scenarios: session.scenarios, currency: session.currency, locale: session.locale });
     const defaults = session.automatic.map((auto, i) => auto ? String(i) : "").join("");
-    setShareUrl(`${window.location.origin}${window.location.pathname}?s=${encoded}${defaults ? "&labels=" + defaults : ""}`);
-    setCopied(false);
+    setShareLink(`${window.location.origin}${window.location.pathname}?s=${encoded}${defaults ? "&labels=" + defaults : ""}`);
+    setCopiedLink("");
     setDialog("share");
   };
   const copyShare = async () => {
     try {
       await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
+      setCopiedLink(shareUrl);
       toast.success("Link copied");
     } catch {
       toast.error("Copying was blocked. Select the link and copy it by hand.");
@@ -560,7 +562,7 @@ function Workspace({ shared, labels }: { shared: string | null; labels: string }
           <DialogHeader>
             <DialogTitle>{session.scenarios.length > 1 ? "Share these scenarios" : "Share this scenario"}</DialogTitle>
             <DialogDescription>
-              The link holds the numbers you entered, nothing else. Anyone who opens it sees the same calculation; nothing is stored on a server.
+              The link includes scenario names, loan details and display settings. Anyone with the link can see them.
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-2">

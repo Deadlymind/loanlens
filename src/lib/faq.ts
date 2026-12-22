@@ -1,11 +1,11 @@
 export const faqs: { q: string; a: string }[] = [
   {
     q: "Is LoanLens really free?",
-    a: "Yes. LoanLens is free to use with no account, no ads and no limits on the number of calculations, scenarios or exports.",
+    a: "Yes. LoanLens is free, with no ads or account required. You can calculate and export as often as you like and compare up to four scenarios at a time.",
   },
   {
     q: "Are the numbers I enter sent anywhere?",
-    a: "No. Every calculation runs in your own browser. There is no server that receives your loan details, no database and no analytics. Scenarios you save are kept in your browser's local storage on your device, and a share link carries the numbers inside the link itself.",
+    a: "LoanLens calculates and saves scenarios in your browser. If you share a link, anyone with it can see your scenario names, loan details and display settings.",
   },
   {
     q: "Is this financial advice or a quote from a lender?",

@@ -26,10 +26,10 @@ import { siteConfig } from "@/lib/site";
 
 const features = [
   { icon: Rows3, title: "Full amortization schedule", text: "Every payment with its date, principal, interest, extra, fees and remaining balance, plus a year-by-year roll-up." },
-  { icon: Target, title: "Solve for any of four numbers", text: "Find the payment, the amount a payment repays, the term a payment needs, or the rate that links the other three." },
+  { icon: Target, title: "Solve for any of four numbers", text: "Enter three values to calculate the fourth. Choose the payment, loan amount, term or interest rate." },
   { icon: CalendarClock, title: "Five payment frequencies", text: "Monthly, semi-monthly, bi-weekly, weekly or quarterly, with compounding to match or stated separately." },
   { icon: Landmark, title: "Three repayment types", text: "Standard level payments, interest-only for a period and then level payments, or fixed principal with declining payments." },
-  { icon: CalendarPlus, title: "Extra payments", text: "A recurring extra, an annual extra and dated lump sums, with the time and interest saved against the plain schedule." },
+  { icon: CalendarPlus, title: "Extra payments", text: "See how much time and interest you could save with regular, annual or one-time extra payments." },
   { icon: TrendingUpDown, title: "Rate changes", text: "Schedule future rates for adjustable or renewing loans and see what each change does to the payment." },
   { icon: Receipt, title: "Fees, tax and insurance", text: "Up-front fees (paid or financed), recurring fees, property tax, insurance and other charges, shown apart from principal and interest." },
   { icon: Percent, title: "Effective annual cost", text: "An estimate of the yearly cost with fees folded in, with the method spelled out next to the figure." },
@@ -166,7 +166,7 @@ export default function HomePage() {
               </p>
               <p>
                 <strong className="text-foreground">The level payment</strong> is{" "}
-                <span className="figures rounded bg-muted px-1.5 py-0.5 text-[13px] text-foreground">P × i ÷ (1 − (1 + i)^−n)</span>, rounded to the nearest cent. The final payment
+                <bdi dir="ltr" translate="no" className="figures rounded bg-muted px-1.5 py-0.5 text-[13px] text-foreground">P × i ÷ (1 − (1 + i)^−n)</bdi>, rounded to the nearest cent. The final payment
                 is whatever clears the balance exactly.
               </p>
               <p>

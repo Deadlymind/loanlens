@@ -213,7 +213,7 @@ export function InputsPanel({
 
             <div className="grid grid-cols-2 gap-2">
               <DateField label="Start date" value={s.startDate} onChange={(startDate) => onChange({ startDate })} />
-              <SelectField label="Payments" value={s.frequency} onChange={(frequency) => onChange({ frequency })} options={FREQUENCY_OPTIONS} />
+              <SelectField label="Payment frequency" value={s.frequency} onChange={(frequency) => onChange({ frequency })} options={FREQUENCY_OPTIONS} />
             </div>
             <Hint>The first payment falls one period after the start date.</Hint>
 

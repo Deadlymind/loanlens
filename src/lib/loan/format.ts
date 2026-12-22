@@ -1,4 +1,4 @@
-import { plural, t } from "../../i18n";
+import { locale, plural, t } from "../../i18n";
 import { PERIODS_PER_YEAR, parts, type Frequency } from "./dates";
 import { fromMinor } from "./money";
 
@@ -184,8 +184,11 @@ export function describeMonths(totalMonths: number): string {
   const months = Math.max(0, Math.round(totalMonths));
   const years = Math.floor(months / 12);
   const rest = months % 12;
-  const y = plural(years, "{count} year", "{count} years");
-  const m = plural(rest, "{count} month", "{count} months");
+  // In Arabic the singular and dual forms express the count themselves.
+  const arabicUnit = (value: number, unit: "year" | "month") =>
+    new Intl.NumberFormat("ar", { style: "unit", unit, unitDisplay: "long" }).format(value);
+  const y = locale() === "ar" ? arabicUnit(years, "year") : plural(years, "{count} year", "{count} years");
+  const m = locale() === "ar" ? arabicUnit(rest, "month") : plural(rest, "{count} month", "{count} months");
   if (!years) return m;
   return rest ? t("{years} {months}", { years: y, months: m }) : y;
 }

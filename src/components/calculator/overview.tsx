@@ -255,7 +255,7 @@ export function Overview({ resolved, fmt }: { resolved: Resolved; fmt: Formatter
                 {s.saved.periods > 0 ? (s.saved.months > 0 ? describeMonths(s.saved.months) : paymentCount(s.saved.periods)) : t("None")}
               </p>
               <p translate="no" className="text-xs text-muted-foreground">
-                {t("{fewer}: done {payoff} instead of {original}", {
+                {s.saved.periods === 0 ? t("Payoff date") + " · " + fmt.date(s.payoffDate) : t("{fewer}: done {payoff} instead of {original}", {
                   fewer: fewerPayments(s.saved.periods), payoff: fmt.date(s.payoffDate), original: fmt.date(s.saved.basePayoffDate),
                 })}
               </p>

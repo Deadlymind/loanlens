@@ -4,7 +4,7 @@ export const terms: { term: string; text: string }[] = [
   { term: "Interest", text: "What the lender charges for the use of the money. Each period it is worked out on the balance you still owe, so it shrinks as the balance falls." },
   { term: "Term", text: "How long the loan is scheduled to take to repay in full. A longer term means smaller payments and more interest in total." },
   { term: "Amortization", text: "Repaying a loan through regular payments that cover the interest and gradually pay down the principal. An amortization schedule lists every payment and what it does to the balance." },
-  { term: "Payment frequency", text: "How often you pay. Paying every two weeks means 26 payments a year, which is one month's worth more than paying monthly." },
+  { term: "Payment frequency", text: "How often you make a payment. Paying every two weeks means 26 payments a year. Paying twice a month means 24." },
   { term: "Compounding", text: "How often interest is added when the rate is quoted. A rate compounded more often costs slightly more over a year than the same rate compounded less often." },
   { term: "Interest-only period", text: "A stretch at the start when payments cover only the interest, so the balance does not fall. Payments rise once principal repayments begin." },
   { term: "Fixed principal", text: "A loan where the same amount of principal is repaid every period. The interest part shrinks, so the total payment falls over time." },

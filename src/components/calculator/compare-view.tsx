@@ -47,7 +47,7 @@ export function CompareView({
         { label: "Loan amount", text: (r) => fmt.money(r.summary.loanAmount), number: (r) => r.summary.loanAmount, delta: signedMoney },
         { label: "Interest rate", text: (r) => fmt.percent(r.summary.rate, 3), number: (r) => r.summary.rate, delta: signed(points, 3) },
         { label: "Term", text: (r) => describePeriods(r.summary.scheduledPeriods, r.scenario.frequency) },
-        { label: "Payments", text: (r) => FREQUENCY_LABELS[r.scenario.frequency].label },
+        { label: "Payment frequency", text: (r) => FREQUENCY_LABELS[r.scenario.frequency].label },
         { label: "Repayment type", text: (r) => TYPE_LABEL[r.scenario.type] },
         { label: "Extra payments", text: (r) => fmt.money(r.schedule.totals.extra), number: (r) => r.schedule.totals.extra, delta: signedMoney },
       ],

@@ -3,7 +3,7 @@ import { ShieldCheck } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
-  description: "LoanLens calculates everything in your browser. No uploads, no accounts, no database and no tracking. Your loan details never leave your device.",
+  description: "LoanLens calculates your loan in your browser. Learn what stays on your device and what a shared link contains.",
   alternates: { canonical: "/privacy/" },
 };
 
@@ -11,7 +11,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "The short version",
     body: [
-      "LoanLens never receives the numbers you enter. Every payment, schedule, chart and export is produced by code running inside your own browser tab. We have no servers that process loan details, no database and no user accounts.",
+      "LoanLens calculates your payments and generates schedules, charts and exports in your browser. No account or database is needed.",
     ],
   },
   {
@@ -24,21 +24,21 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "Data we collect",
     body: [
-      "LoanLens does not collect, store or transmit your loan details or any personal information.",
-      "The site is delivered as static files. Like any website, the hosting provider that serves those files may keep standard technical access logs (such as IP address, browser type and time of request) for security and reliability. These logs never contain anything you enter into the calculator.",
+      "LoanLens does not send your loan details to a server to perform calculations.",
+      "The site serves static files. For security and reliability, the host may log your IP address, browser type, request time and the requested URL. When you open a shared link, that URL includes the encoded scenario data.",
     ],
   },
   {
     title: "Cookies and local storage",
     body: [
-      "LoanLens does not use tracking or advertising cookies. Three things are saved in your browser's local storage so they persist between visits: your light or dark theme preference; your current session (the scenarios you are working on, and your currency and number format); and any scenarios you choose to save with the Save button.",
+      "LoanLens does not use tracking or advertising cookies. Your browser stores your language, theme, currency and number format locally, along with the scenarios you are editing and any you choose to save.",
       "This information stays on your device. You can remove it at any time by deleting saved scenarios in the app or by clearing the site's data in your browser settings.",
     ],
   },
   {
     title: "Share links",
     body: [
-      "When you create a share link, the numbers of your scenarios are encoded into the link itself. Nothing is uploaded to create it. Anyone who has the link can see those numbers, so share it only with people you want to see them. Opening a shared link reads the numbers from the address and then removes them from the address bar.",
+      "The link includes scenario names, loan details and display settings. Anyone with the link can see them. Your device creates the link. When you open it, the calculator reads the data and removes it from the address bar.",
     ],
   },
   {
@@ -66,11 +66,11 @@ export default function PrivacyPage() {
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-24">
       <p className="text-sm font-medium text-brand">Privacy</p>
       <h1 className="mt-2 text-4xl font-semibold tracking-tight">Privacy policy</h1>
-      <p className="mt-3 text-sm text-muted-foreground">Last updated: December 19, 2026</p>
+      <p className="mt-3 text-sm text-muted-foreground">Last updated: December 22, 2026</p>
       <div className="mt-8 flex items-start gap-3 rounded-2xl border border-brand/30 bg-brand-soft/60 p-5">
         <ShieldCheck className="mt-0.5 size-5 shrink-0 text-brand" />
         <p className="text-[15px]">
-          <strong>Your numbers stay on your device.</strong> LoanLens has no backend: it cannot see, store or share what you enter.
+          <strong>Calculations run on your device.</strong> Only share a link if you want others to see your loan details.
         </p>
       </div>
       <div className="mt-10 space-y-10">
