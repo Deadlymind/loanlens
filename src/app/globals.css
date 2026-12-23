@@ -211,9 +211,18 @@ html:not([lang="en"]) button.min-w-0.flex-1.rounded-md {
   overflow-wrap: break-word;
 }
 
-/* The Russian header was one pixel too wide on a tablet. */
-@media (min-width: 768px) and (max-width: 800px) {
-  html:is([lang="ru"], [lang="uk"]) header .ms-auto.flex {
-    gap: 3px;
+/* On a tablet the header needs a little more room in most languages. */
+@media (min-width: 768px) and (max-width: 860px) {
+  html:not([lang="en"]) header .ms-auto.flex {
+    gap: 2px;
+  }
+  html:not([lang="en"]) header nav a {
+    padding-inline: 4px;
+  }
+  html:not([lang="en"]) header .ms-auto > a[data-slot="button"] {
+    padding-inline: 8px;
+  }
+  html:is([lang="es"], [lang="pt"]) header nav a {
+    font-size: 12px;
   }
 }
