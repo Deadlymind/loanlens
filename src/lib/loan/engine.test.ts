@@ -328,17 +328,24 @@ describe("rate changes", () => {
 describe("solve for", () => {
   const i = 0.005;
   it("finds the amount a payment supports", () => {
+    // The worth of 360 payments today, added up one by one: 1,199.10 ÷ 1.005 + 1,199.10 ÷ 1.005² + …
+    const worth = (payment: number, count: number) => Array.from({ length: count }, (_, k) => payment / 1.005 ** (k + 1)).reduce((sum, one) => sum + one, 0);
     const amount = solveAmount(1199_10, i, 360, "standard", 0);
+    expect(amount).toBe(Math.round(worth(1199_10, 360)));
+    expect(amount).toBe(199_999_82);
     expect(levelPayment(amount, i, 360)).toBe(1199_10);
-    expect(levelPayment(amount + 1, i, 360)).toBe(1199_11);
-    expect(Math.abs(amount - 200_000_00)).toBeLessThan(100);
+    expect(solveAmount(1000_00, i, 360, "standard", 0)).toBe(166_791_61);
     // Fixed principal: first payment = P / 120 + P x 0.5% = 1,600 for 120,000.
-    // Rounding lets a few more cents through, so the answer is the largest amount that still fits.
-    const fixed = solveAmount(1600_00, i, 120, "fixedPrincipal", 0);
-    expect(fixed).toBeGreaterThanOrEqual(120_000_00);
-    expect(fixed).toBeLessThan(120_001_00);
-    expect(targetPaymentFor(fixed, i, 120, "fixedPrincipal", 0)).toBe(1600_00);
-    expect(targetPaymentFor(fixed + 1, i, 120, "fixedPrincipal", 0)).toBe(1600_01);
+    expect(solveAmount(1600_00, i, 120, "fixedPrincipal", 0)).toBe(120_000_00);
+    // Without interest it is what is paid, and nothing more.
+    expect(solveAmount(150_00, 0, 12, "standard", 0)).toBe(1800_00);
+  });
+
+  it("never needs more than the payment it was asked for", () => {
+    for (const payment of [1, 99, 340_02, 1199_10, 98_765_43])
+      for (const periods of [1, 2, 3, 12, 180, 360, 720])
+        for (const rate of [0, 0.0001, 0.005, 0.02])
+          for (const type of ["standard", "fixedPrincipal"] as const) expect(targetPaymentFor(solveAmount(payment, rate, periods, type, 0), rate, periods, type, 0)).toBeLessThanOrEqual(payment);
   });
 
   it("finds the term a payment needs", () => {
