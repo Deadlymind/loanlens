@@ -731,7 +731,8 @@ test.describe("on a phone", () => {
 
   test("the walker does not stand on the word beside him when the page opens", async ({ page }) => {
     const word = page.locator(".hero .of-interest span");
-    for (const language of ["en", "es", "uk"]) {
+    // The longest ones among those written in the typeface of the page. Other letters are as wide as the device has them.
+    for (const language of ["en", "es", "pl"]) {
       await begin(page, `/?lang=${language}`);
       await calm(page);
       for (const width of [390, 360]) {
