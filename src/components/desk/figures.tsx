@@ -163,10 +163,11 @@ function Years({ resolved, front, at, onDay, fmt }: { resolved: Resolved; front:
 }
 
 /** Everything a loan comes to, and what each figure means. */
-export function Figures({ resolved, front, day, onDay, fmt }: { resolved: Resolved; front: Profile; day: number | null; onDay: (day: number) => void; fmt: Formatter }) {
+export function Figures({ resolved, front, next, day, onDay, fmt }: { resolved: Resolved; front: Profile; next: string; day: number | null; onDay: (day: number) => void; fmt: Formatter }) {
   const { schedule, summary, spec, scenario } = resolved;
   const { rows } = schedule;
-  const at = day === null ? 0 : Math.max(0, nearest(front, day) - 1);
+  // Until somebody walks along it is the first payment, on a running loan the next one.
+  const at = Math.max(0, day === null ? rows.findIndex((row) => row.date === next) : nearest(front, day) - 1);
   const row = rows[at];
   const last = rows[rows.length - 1];
   const saved = shrinks(summary) ? summary.saved : null;

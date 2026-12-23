@@ -63,6 +63,8 @@ const mattersMost = ["owed", "interest", "repaid", "extra", "rate", "charges", "
 interface ScheduleProps {
   resolved: Resolved;
   front: Profile;
+  /** The next payment of a loan that is running. */
+  next: string;
   day: number | null;
   onDay: (day: number) => void;
   by: By;
@@ -71,12 +73,12 @@ interface ScheduleProps {
 }
 
 /** Every payment, or one line for each year. */
-export function Schedule({ resolved, front, day, onDay, by, setBy, fmt }: ScheduleProps) {
+export function Schedule({ resolved, front, next, day, onDay, by, setBy, fmt }: ScheduleProps) {
   const { rows, totals, rateEvents } = resolved.schedule;
   const box = useRef<HTMLDivElement>(null);
   const narrow = useNarrow();
   const years = useMemo(() => rollupByYear(rows), [rows]);
-  const at = day === null ? -1 : nearest(front, day) - 1;
+  const at = day === null ? rows.findIndex((row) => row.date === next) : nearest(front, day) - 1;
   const { first, last, row: height, more } = useVisible(box, by === "payment" ? rows.length : years.length);
 
   const goTo = (year: string) => {
@@ -84,12 +86,20 @@ export function Schedule({ resolved, front, day, onDay, by, setBy, fmt }: Schedu
     if (index < 0) return;
     setBy("payment");
     onDay(front.days[index + 1]);
-    // The list of all payments has to be there before it can scroll.
-    requestAnimationFrame(() => box.current?.scrollTo({ top: index * height }));
   };
 
   const soFar = useMemo(() => interestSoFar(years.map((year) => year.interest)), [years]);
   const chosenYear = at >= 0 ? parts(rows[at].date).year : null;
+
+  // The line somebody stands on stays in view, whether he came along the mountain, by a year or with the loan itself.
+  const here = Math.max(0, by === "payment" ? at : years.findIndex(({ year }) => year === chosenYear));
+  useEffect(() => {
+    const node = box.current;
+    if (!node) return;
+    // The names at the top and the sums at the bottom stand still and take a line each.
+    const seen = here * height >= node.scrollTop && (here + 3) * height <= node.scrollTop + node.clientHeight;
+    if (!seen) node.scrollTo({ top: (here - 2) * height });
+  }, [by, here, height]);
 
   /** The same sum in a line of a year, a line of a payment and the last line. */
   const sum = (id: string, name: string, of: (line: Sums) => number): Column => ({ id, name, year: (line) => fmt.money(of(line)), payment: (line) => fmt.money(of(line)), total: fmt.money(of(totals)) });

@@ -144,6 +144,12 @@ test("on a loan that is being paid back an extra counts from the next payment", 
   await fill(page, "Term, years", "6");
   await page.getByLabel("Start date").fill("2025-04-15");
   await expect(answer(page)).toContainText("323.46 a month");
+  // The walker stands on the payment that comes next, and the figures are about the same one: 14,204.11 is still
+  // owed after twenty payments, and 7.9% of that for a month is 93.51.
+  await expect(slider(page, "Walk along the loan")).toHaveAttribute("aria-valuetext", /^Jan 2027: /);
+  await expect(page.locator(".sums")).toContainText("Payment 21, January 2027");
+  await expect(page.locator(".sums")).toContainText("93.51");
+  await expect(page.locator(".sums")).toContainText("229.95");
   await tab(page, "Pay extra").click();
   await page.getByLabel("Free of it by").fill("2029-04-15");
   // Twenty payments are made. From the first one on 127.32 would do, but nobody can go back and pay it.
@@ -160,6 +166,7 @@ test("on a loan that is being paid back an extra counts from the next payment", 
   await fill(page, "Extra with every payment", "100");
   await expect(page.getByLabel("Day from which the extra is paid")).toHaveValue("2027-01-15");
   await tab(page, "Schedule").click();
+  await expect(page.locator(".schedule tr[data-here]")).toContainText("2027");
   await page.getByLabel("Go to year").selectOption("2026");
   const row = (day: string) => page.locator(".schedule tbody tr", { hasText: day });
   await expect(row("Dec 15, 2026")).toContainText("323.46");
@@ -320,6 +327,12 @@ test("the schedule adds up and finds a year", async ({ page }) => {
   await page.getByLabel("Go to year").selectOption("2047");
   await expect(page.getByRole("button", { name: "Jan 1, 2047" })).toBeVisible();
   await expect(table.locator("tr[data-here]")).toContainText("Jan 1, 2047");
+  // Whoever walks along the mountain takes the list along.
+  await slider(page, "Walk along the loan").press("End");
+  await expect(table.locator("tr[data-here]")).toContainText("Jan 1, 2048");
+  await expect(table.locator("tr[data-here]")).toBeInViewport();
+  await slider(page, "Walk along the loan").press("Home");
+  await expect(page.getByRole("button", { name: "Feb 1, 2027" })).toBeInViewport();
   // Digits of one width: the figures of a column stand below each other.
   const widths = await table.evaluate((node) => {
     const probe = document.createElement("span");

@@ -158,8 +158,8 @@ export function Workspace() {
         <div className="tool-panel" role="tabpanel" id="tool-panel" aria-labelledby={`tab-${panel}`} data-tool={panel} key={panel}>
           {calm && front ? (
             <>
-              {panel === "figures" ? <Figures resolved={calm} front={front} day={day} onDay={setDay} fmt={fmt} /> : null}
-              {panel === "schedule" ? <Schedule resolved={calm} front={front} day={day} onDay={setDay} by={by} setBy={setBy} fmt={fmt} /> : null}
+              {panel === "figures" ? <Figures resolved={calm} front={front} next={upcoming} day={day} onDay={setDay} fmt={fmt} /> : null}
+              {panel === "schedule" ? <Schedule resolved={calm} front={front} next={upcoming} day={day} onDay={setDay} by={by} setBy={setBy} fmt={fmt} /> : null}
               {panel === "extra" ? <PayExtra state={state} resolved={calm} next={upcoming} fmt={fmt} /> : null}
               {panel === "rates" ? <Rates state={state} resolved={calm} rises={rises} today={today} fmt={fmt} /> : null}
               {panel === "swap" ? <Refinancing state={state} resolved={calm} found={swap} today={today} fmt={fmt} /> : null}
