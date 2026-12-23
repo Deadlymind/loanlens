@@ -13,7 +13,8 @@ const kumbh = Kumbh_Sans({ variable: "--font-kumbh", subsets: ["latin", "latin-e
 /** Kumbh Sans has no figures of one width. These are its own digits, made even by scripts/figures.mjs. */
 const figures = localFont({ src: "./figures.woff2", variable: "--font-figures", weight: "100 900", display: "swap", adjustFontFallback: false, declarations: [{ prop: "unicode-range", value: "U+0030-0039" }] });
 
-const title = `${siteConfig.name}: ${siteConfig.tagline}`;
+/** Of two parts, as on every page: the words of each are looked up on their own in another language. */
+const title = `${siteConfig.tagline} | ${siteConfig.name}`;
 const card = { url: "/social/en.png", width: 1200, height: 630, alt: "A loan drawn as a mountain, blue for the loan and coral for its interest" };
 
 export const metadata: Metadata = {

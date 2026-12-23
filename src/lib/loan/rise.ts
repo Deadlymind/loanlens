@@ -8,12 +8,15 @@ export function rateOn(spec: LoanSpec, date: string): number {
   return rate;
 }
 
-/** The changes with every rate from `from` on moved by `points`. Rates that were going to change then change on top of it. */
-export function shifted(spec: LoanSpec, from: string, points: number): RateChange[] {
-  const move = (rate: number) => Math.max(0, Math.round((rate + points) * 1e6) / 1e6);
+/**
+ * The changes with every rate from `from` on moved by `points`. Rates that were going to change then
+ * change on top of it. What came before stays as it was, also in what it did to the payment.
+ */
+export function shifted(spec: LoanSpec, from: string, points: number, keepPayment: boolean): RateChange[] {
+  const move = (date: string, rate: number): RateChange => ({ date, rate: Math.max(0, Math.round((rate + points) * 1e6) / 1e6), keepPayment });
   const before = spec.rateChanges.filter((change) => change.date <= from);
-  const after = spec.rateChanges.filter((change) => change.date > from).map((change) => ({ ...change, rate: move(change.rate) }));
-  return [...before, { date: from, rate: move(rateOn(spec, from)) }, ...after];
+  const after = spec.rateChanges.filter((change) => change.date > from).map((change) => move(change.date, change.rate));
+  return [...before, move(from, rateOn(spec, from)), ...after];
 }
 
 export interface Rise {
@@ -38,8 +41,8 @@ export function rise(spec: LoanSpec, base: Schedule, from: string, points: numbe
   // The first payment whose period starts on or after the day: the same rule the schedule follows.
   const at = base.rows.findIndex((_, index) => paymentDate(spec.startDate, spec.frequency, index) >= from);
   if (at < 0) return null;
-  const rateChanges = shifted(spec, from, points);
-  const schedule = buildSchedule({ ...spec, rateChanges, keepPayment });
+  const rateChanges = shifted(spec, from, points, keepPayment);
+  const schedule = buildSchedule({ ...spec, rateChanges });
   const payment = schedule.rows[at]?.payment ?? 0;
   return {
     points,

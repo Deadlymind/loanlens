@@ -53,6 +53,8 @@ export interface RateChange {
   date: string;
   /** New annual rate in percent. */
   rate: number;
+  /** Whether the payment stays as it is and the end moves. Left out: what the loan does otherwise. */
+  keepPayment?: boolean;
 }
 
 /** Everything the schedule needs. Amounts are whole minor units. */
@@ -81,7 +83,7 @@ export interface LoanSpec {
   extraBefore?: readonly LumpSum[];
   lumpSums: LumpSum[];
   rateChanges: RateChange[];
-  /** At a rate change the payment stays as it is and the end moves. Otherwise the end stays and the payment changes. */
+  /** At a rate change after the start the payment stays as it is and the end moves. Otherwise the end stays and the payment changes. */
   keepPayment?: boolean;
   feePerPeriod: number;
   taxPerPeriod: number;
@@ -158,6 +160,16 @@ export function addToTotals(totals: ScheduleTotals, row: ScheduleRow): void {
   totals.other += row.other;
 }
 
+/** What is left once a kept payment has been made. A rest of less than a twentieth of it is paid along with it. */
+const restOf = (owed: number, principal: number, payment: number): number => (principal > 0 && owed - principal <= payment / 20 ? 0 : owed - principal);
+
+/** How many payments of one size repay a balance. No more than `most`, for those that never do. */
+function paymentsFor(balance: number, i: number, payment: number, most: number): number {
+  let count = 0;
+  for (let owed = balance; owed > 0 && count < most; count++) owed = restOf(owed, payment - roundHalfUp(owed * i), payment);
+  return Math.max(1, count);
+}
+
 /** The first payment a loan would have at its starting rate. */
 export function initialPayment(spec: LoanSpec): number {
   const periods = Math.max(1, Math.round(spec.periods));
@@ -181,7 +193,8 @@ export function initialPayment(spec: LoanSpec): number {
  * have had with no extra payments, so extras always shorten the loan instead.
  *
  * With `keepPayment` a rate change leaves the payment alone and the loan ends sooner or later than
- * planned. A rest of less than a twentieth of a payment is then paid along with the last one.
+ * planned. A rest of less than a twentieth of a payment is then paid along with the last one. A later
+ * change that keeps the end keeps the one the loan would have by then.
  */
 export function buildSchedule(spec: LoanSpec): Schedule {
   const periods = Math.max(1, Math.round(spec.periods));
@@ -192,8 +205,9 @@ export function buildSchedule(spec: LoanSpec): Schedule {
   const before = (spec.extraBefore ?? []).filter((one) => one.date < extraFrom).sort((a, b) => a.date.localeCompare(b.date));
   const annualFrom = before[0]?.date ?? extraFrom;
 
-  const keeps = spec.keepPayment === true && spec.type !== "fixedPrincipal" && changes.length > 0;
-  const end = keeps ? LONGEST_YEARS * PERIODS_PER_YEAR[spec.frequency] : periods;
+  const longest = Math.max(periods, LONGEST_YEARS * PERIODS_PER_YEAR[spec.frequency]);
+  /** The number of the last payment, or null once a kept payment decides how long it takes. */
+  let end: number | null = periods;
 
   let rate = spec.annualRate;
   let i = periodicRate(rate, spec.frequency, spec.compounding);
@@ -214,28 +228,30 @@ export function buildSchedule(spec: LoanSpec): Schedule {
   const totals = emptyTotals();
   const rateEvents: RateEvent[] = [];
 
-  for (let k = 1; k <= end && balance > 0; k++) {
+  for (let k = 1; k <= (end ?? longest) && balance > 0; k++) {
     const periodStart = paymentDate(spec.startDate, spec.frequency, k - 1);
     const date = paymentDate(spec.startDate, spec.frequency, k);
+    const amortizing = spec.type === "standard" || (spec.type === "interestOnly" && k > io);
 
     // A rate change applies to the first period that starts on or after its date.
     let fromRate: number | null = null;
-    while (changeIndex < changes.length && changes[changeIndex].date <= periodStart) {
-      const next = changes[changeIndex].rate;
-      if (next !== rate) {
-        if (fromRate === null) fromRate = rate;
-        rate = next;
-      }
-      changeIndex++;
+    for (; changeIndex < changes.length && changes[changeIndex].date <= periodStart; changeIndex++) {
+      const change = changes[changeIndex];
+      if (change.rate === rate) continue;
+      if (fromRate === null) fromRate = rate;
+      // Up to the first day a change is no change yet: the loan begins with that rate.
+      const keeps = amortizing && (change.keepPayment ?? (spec.keepPayment === true && change.date > spec.startDate));
+      if (!keeps && end === null) end = k - 1 + paymentsFor(scheduled, i, level, longest - k + 1);
+      rate = change.rate;
+      i = periodicRate(rate, spec.frequency, spec.compounding);
+      if (keeps) end = null;
+      // Re-spread the remaining balance over the payments still scheduled.
+      else if (amortizing && end !== null) level = levelPayment(scheduled, i, end - k + 1);
     }
-    const amortizing = spec.type === "standard" || (spec.type === "interestOnly" && k > io);
-    if (fromRate !== null) i = periodicRate(rate, spec.frequency, spec.compounding);
     if (spec.type === "interestOnly" && k === io + 1) {
       // A payment that was solved for the starting rate no longer fits after a rate change: work it out again.
       level = (rate === spec.annualRate ? spec.fixedPayment : undefined) ?? levelPayment(scheduled, i, periods - io);
-    } else if (fromRate !== null && amortizing && !keeps) {
-      // Re-spread the remaining balance over the payments still scheduled.
-      level = levelPayment(scheduled, i, periods - k + 1);
+      end = periods;
     }
 
     const interest = roundHalfUp(balance * i);
@@ -247,7 +263,7 @@ export function buildSchedule(spec: LoanSpec): Schedule {
       principal = Math.max(0, level - interest);
     }
     // Final payment: clear whatever is left, whether that is a little more or less than usual.
-    if (principal > balance || (keeps ? amortizing && principal > 0 && balance - principal <= level / 20 : k === periods)) principal = balance;
+    if (principal > balance || (end === null ? restOf(balance, principal, level) === 0 : k === end)) principal = balance;
 
     let wanted = date >= extraFrom ? spec.extraPerPeriod : (before.findLast((one) => one.date <= date)?.amount ?? 0);
     if (date >= annualFrom && spec.extraAnnual > 0) {

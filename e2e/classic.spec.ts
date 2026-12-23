@@ -57,9 +57,12 @@ test("loans saved in the classic design are there in the new one, and stay in bo
   // The classic design keeps its own loans, letter by letter.
   expect(await store(page)).toEqual(before);
 
-  // Later one more there: it arrives here, and nothing comes twice.
+  // Later one more there: it arrives here, and nothing comes twice. The loan on the desk has a name of its own
+  // by now, so it stays in front, and the one that was changed there is offered.
   await saveThere(page, "Boat shed", "40000");
   await open(page, calculator, "new");
+  await expect(here(page, "Loan amount")).toHaveValue("250,000");
+  await page.getByRole("button", { name: "Open that version" }).click();
   await expect(here(page, "Loan amount")).toHaveValue("40,000");
   await openList(page);
   await expect(list(page)).toHaveCount(3);

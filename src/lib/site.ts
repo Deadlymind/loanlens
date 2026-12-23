@@ -1,6 +1,6 @@
 export const siteConfig = {
   name: "LoanLens",
-  tagline: "loan and mortgage calculator with every payment",
+  tagline: "Loan and mortgage calculator with every payment",
   description:
     "See your loan as a mountain and watch extra payments shrink it. LoanLens works out every payment to the cent, with fees, rate changes, refinancing and exports to Excel, CSV and your calendar. Free, and nothing you type leaves your device.",
   /** Set NEXT_PUBLIC_SITE_URL at build time to your production URL. */

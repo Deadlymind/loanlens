@@ -140,13 +140,41 @@ describe("rising rates", () => {
     const planned: LoanSpec = { ...mortgage, rateChanges: [{ date: "2028-01-01", rate: 7 }, { date: "2032-01-01", rate: 5.5 }] };
     expect(rateOn(planned, "2027-12-31")).toBe(6);
     expect(rateOn(planned, "2028-01-01")).toBe(7);
-    expect(shifted(planned, "2030-01-01", 2)).toEqual([
+    expect(shifted(planned, "2030-01-01", 2, true)).toEqual([
       { date: "2028-01-01", rate: 7 },
-      { date: "2030-01-01", rate: 9 },
-      { date: "2032-01-01", rate: 7.5 },
+      { date: "2030-01-01", rate: 9, keepPayment: true },
+      { date: "2032-01-01", rate: 7.5, keepPayment: true },
     ]);
     // A falling rate stops at zero.
-    expect(shifted(plain, "2026-05-01", -2)).toEqual([{ date: "2026-05-01", rate: 0 }]);
+    expect(shifted(plain, "2026-05-01", -2, false)).toEqual([{ date: "2026-05-01", rate: 0, keepPayment: false }]);
+  });
+
+  it("leaves alone what an earlier change did to the payment", () => {
+    // In whole cents and exact fractions: 1,324.81 a month from 2028 on, at 7%. That is the payment that stays.
+    const changed: LoanSpec = { ...mortgage, rateChanges: [{ date: "2028-01-01", rate: 7 }] };
+    const start = buildSchedule(changed);
+    const risen = rise(changed, start, "2030-01-01", 1, true);
+    expect(risen).toMatchObject({ rate: 8, payment: 1324_81, more: 0, moreInterest: 212_643_97 });
+    expect(risen?.schedule.rows.slice(0, 48)).toEqual(start.rows.slice(0, 48));
+    expect(risen?.schedule.rows).toHaveLength(521);
+    expect(risen?.schedule.rows[520]).toMatchObject({ payment: 669_75, balance: 0 });
+  });
+
+  it("keeps the end that a kept payment has led to", () => {
+    // 1,199.10 at 7% from 2028 on takes 534 payments. One point more from 2030 on, over the same 534: 1,342.10.
+    const changed: LoanSpec = { ...mortgage, keepPayment: true, rateChanges: [{ date: "2028-01-01", rate: 7 }] };
+    const start = buildSchedule(changed);
+    expect(start.rows).toHaveLength(534);
+    const risen = rise(changed, start, "2030-01-01", 1, false);
+    expect(risen).toMatchObject({ payment: 1342_10, more: 143_00, moreInterest: 70_246_82 });
+    expect(risen?.schedule.rows).toHaveLength(534);
+  });
+
+  it("begins with the rate of a change from before the first day, whatever stays later", () => {
+    // 200,000 over 360 months at 7%: 1,330.60.
+    const early = buildSchedule({ ...mortgage, keepPayment: true, rateChanges: [{ date: "2025-12-01", rate: 7 }] });
+    expect(early.rows[0].payment).toBe(1330_60);
+    expect(early.rows).toHaveLength(360);
   });
 
   it("has no answer after the last payment", () => {
