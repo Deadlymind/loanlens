@@ -83,7 +83,7 @@ export function newId(): string {
 }
 
 /** Links from the old version leave out what equals these values: they must not change. */
-export function defaultScenario(name = "Scenario A", startDate = todayIso()): Scenario {
+export function defaultScenario(name: string, startDate = todayIso()): Scenario {
   return {
     id: newId(),
     name,

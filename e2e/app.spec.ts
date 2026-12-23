@@ -276,7 +276,7 @@ test("a house in rupiah fits on the home page at every width, up to the last pay
   ]) {
     await fill(page, "Loan", amount);
     await expect(page.locator(".two")).toContainText(payment);
-    await look([320, 360, 390, 430, 481, 600, 768, 861, 900, 1000, 1100, 1280], amount);
+    await look([320, 360, 390, 430, 481, 540, 601, 768, 861, 900, 1000, 1081, 1241], amount);
   }
   await page.setViewportSize({ width: 390, height: 800 });
   // The whole amount stands in its field.

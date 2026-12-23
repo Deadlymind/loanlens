@@ -710,6 +710,15 @@
     padding-inline: 18px;
   }
 }
+@media (max-width: 600px) {
+  :is(.two, .rising)[data-long] table {
+    font-size: 0.84rem;
+  }
+  /* Long figures leave no room for the payment. It is the same in every line. */
+  .cents[data-long] :is(th, td):nth-child(2) {
+    display: none;
+  }
+}
 @media (max-width: 480px) {
   /* The name of a line stands above its figures, which then have the whole width. */
   :is(.two, .rising) :is(table, thead, tbody) {
@@ -730,6 +739,9 @@
     text-align: start;
   }
   /* Two long figures side by side, the third one below them, as in the head of the table. */
+  :is(.two, .rising)[data-long] table {
+    font-size: 0.95rem;
+  }
   :is(.two, .rising)[data-long] tr {
     grid-template-columns: repeat(2, minmax(min-content, 1fr));
   }
@@ -745,6 +757,9 @@
   .rising small {
     display: inline;
     margin-inline-start: 6px;
+  }
+  .cents[data-long] table {
+    font-size: 0.86rem;
   }
   /* Four figures fit beside the date, five do not: what was repaid is in the sum above. */
   .cents :is(th, td):nth-child(4) {
@@ -768,15 +783,7 @@
     display: none;
   }
 }
-/* Without room the payment goes as well: it is the same in every line. */
-@media (max-width: 480px) {
-  .cents[data-long] table {
-    font-size: 0.86rem;
-  }
-  .cents[data-long] :is(th, td):nth-child(2) {
-    display: none;
-  }
-}
+/* On the smallest phones the payment goes as well: it is the same in every line. */
 @media (max-width: 360px) {
   .cents[data-long] table {
     font-size: 0.8rem;

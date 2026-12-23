@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { each, laterPayments } from "../say";
 import { factsOf } from "./facts";
-import { describePeriods, makeFormatter, readNumber } from "./format";
+import { CURRENCIES, describePeriods, makeFormatter, readNumber } from "./format";
 import { defaultScenario, resolve, type Scenario } from "./scenario";
 
 /** The number, or null for anything that is none yet. */
@@ -155,6 +155,18 @@ describe("numbers as people type them", () => {
       const fmt = makeFormatter(currency, locale);
       for (const amount of [0, 7, 200000, 1234567, ...(fmt.digits ? [1199.1, 0.5] : [])]) expect(parseNumber(fmt.field(amount), fmt.decimal, true, fmt.digits), `${amount} in ${locale}`).toBe(amount);
     }
+  });
+
+  it("offers the money of every language the site speaks, and counts dong as whole ones", () => {
+    const offered = CURRENCIES.map((one) => one.code);
+    expect(new Set(offered).size).toBe(offered.length);
+    for (const code of ["USD", "SAR", "BDT", "EUR", "INR", "IDR", "JPY", "KRW", "PLN", "BRL", "RUB", "TRY", "UAH", "PKR", "VND", "CNY"]) expect(offered).toContain(code);
+    const dong = makeFormatter("VND", "en-US");
+    const flat = resolve({ ...defaultScenario("x", "2027-01-01"), amount: 3_200_000_000, rate: 10.5, termYears: 25 }, dong.digits);
+    if (!flat.ok) throw new Error(flat.error);
+    // Worked out apart from the app, in whole numbers from the first payment to the last.
+    expect(dong.money(flat.summary.payment)).toBe("₫30,213,815");
+    expect(dong.money(flat.summary.totalInterest)).toBe("₫5,864,143,880");
   });
 
   it("names months in the language of the page", () => {
