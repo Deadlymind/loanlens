@@ -56,7 +56,7 @@ function Paper({ resolved, fmt }: { resolved: Resolved; fmt: Formatter }) {
     <article className="report">
       <header>
         <h2 data-user-content={scenario.name ? "" : undefined}>{nameOf(scenario)}</h2>
-        <p className="report-head">{each(fmt.money(summary.payment), scenario.frequency)}</p>
+        <p className="report-head">{each(fmt.money(summary.payment), resolved)}</p>
         <p>
           <Outcome summary={summary} fmt={fmt} />
         </p>
@@ -80,7 +80,7 @@ function Paper({ resolved, fmt }: { resolved: Resolved; fmt: Formatter }) {
             .slice(1)
             .map((fact, index) => (
               <tr key={`${fact.label}${index}`}>
-                <th scope="row">{t(fact.label)}</th>
+                <th scope="row">{fact.label}</th>
                 <td>{fact.minor !== undefined ? fmt.money(fact.minor) : fact.rate !== undefined ? fmt.number(fact.rate, 4) : fact.date !== undefined ? fmt.date(fact.date) : fact.text}</td>
               </tr>
             ))}

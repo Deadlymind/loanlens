@@ -29,6 +29,7 @@
   --ground-2: #1f3d60;
   --on-ground: #ffffff;
   --on-ground-2: #bccde0;
+  --wedge: #b7cce0;
   --walker: #132a47;
   --path: #ffffff;
   --rust: #7d2b14;
@@ -81,6 +82,7 @@
   --ground-2: #182c46;
   --on-ground: #e8f0f8;
   --on-ground-2: #a8bdd3;
+  --wedge: #35537a;
   --walker: #ffffff;
   --rust: #4b1b0e;
   --rust-2: #381208;
@@ -565,6 +567,9 @@ svg {
   line-height: 2.05;
   text-wrap: wrap;
 }
+.sentence.is-short {
+  text-wrap: balance;
+}
 .in-text {
   position: relative;
   display: inline-block;
@@ -626,7 +631,7 @@ svg {
   content: "";
 }
 .wedge::before {
-  background: var(--wedge, var(--sky-shade));
+  background: var(--wedge);
   clip-path: polygon(0 100%, 100% 0, 100% 100%);
 }
 .wedge::after {

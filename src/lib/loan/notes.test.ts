@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { describePeriods, makeFormatter, parseNumber } from "./format";
+import { each } from "../say";
+import { describePeriods, makeFormatter, parseNumber, readNumber } from "./format";
 import { defaultScenario, resolve, type Scenario } from "./scenario";
 
 const loan = (over: Partial<Scenario> = {}) => {
@@ -83,6 +84,29 @@ describe("numbers as people type them", () => {
     expect(parseNumber("−500", ".")).toBe(-500);
   });
 
+  it("takes no slip of the finger for another number", () => {
+    // Each of these once counted as a number, some of them ten or a thousand times too large.
+    for (const text of ["12..5", "1.2.3", "1,2,3", "1 2 3", "12,,5", "1,23.50", "1.234 5", "1,234.5.6", "1234,567", "1,2345", "12345,678,901"]) expect(readNumber(text, "."), text).toBeNull();
+    for (const text of ["4.1.2", "1,234,567", "4 1"]) expect(readNumber(text, ".", false), text).toBeNull();
+  });
+
+  it("waits for the last three digits", () => {
+    for (const text of ["1,234,56", "1.234.5", "1,234,", "200 0", "1’234’5", "2,00,0", "1,234,567,8"]) expect(readNumber(text, "."), text).toBe("unfinished");
+    expect(parseNumber("1,234,56", ".")).toBeNull();
+    expect(["1", "1,", "1,0", "1,000", "1,000,000"].map((text) => readNumber(text, "."))).toEqual([1, 1, 1, 1000, 1_000_000]);
+  });
+
+  it("reads groups of three and Indian groups of two", () => {
+    for (const text of ["1,234,567", "1.234.567", "1 234 567", "1’234’567", "12,34,567", "1234567"]) expect(parseNumber(text, "."), text).toBe(1234567);
+    expect(parseNumber("12,34,567.50", ".")).toBe(1234567.5);
+    expect(parseNumber("1.234.567,5", ".")).toBe(1234567.5);
+    expect(parseNumber("1234,5", ".")).toBe(1234.5);
+    expect(parseNumber(" 1 234,50 ", ",")).toBe(1234.5);
+    expect(parseNumber(".5", ".")).toBe(0.5);
+    expect(parseNumber("5.", ".")).toBe(5);
+    expect(parseNumber("0,000", ".")).toBe(0);
+  });
+
   it("writes amounts the way they are read", () => {
     for (const [currency, locale] of [["USD", "en-US"], ["EUR", "de-DE"], ["CHF", "de-CH"], ["INR", "en-IN"], ["KWD", "en-US"], ["JPY", "ja-JP"], ["SEK", "sv-SE"], ["EUR", "fr-FR"]] as const) {
       const fmt = makeFormatter(currency, locale);
@@ -95,6 +119,18 @@ describe("numbers as people type them", () => {
     expect(makeFormatter("EUR", "de-DE", "en").money(119910).replace(/\s/g, " ")).toBe("1.199,10 €");
     expect(makeFormatter("USD", "en-US", "de").month("2057-01-01")).toBe("Januar 2057");
     expect(makeFormatter("USD", "en-GB", "en").date("2057-01-15")).toBe("15 Jan 2057");
+  });
+
+  it("says how often a payment falls due, and that a loan paid back in one go is paid once", () => {
+    const said = (over: Partial<Scenario>) => {
+      const one = loan(over);
+      return each(makeFormatter("NONE", "en-US").money(one.summary.payment), one);
+    };
+    expect(said({})).toBe("1,199.10 a month");
+    // 200,000 and half a percent of it.
+    expect(said({ termYears: 0, termMonths: 1 })).toBe("201,000.00 once");
+    // 200,000 and one and a half percent of it, after three months.
+    expect(said({ termYears: 0, termMonths: 3, frequency: "quarterly" })).toBe("203,000.00 once");
   });
 
   it("counts a few weekly payments in weeks", () => {

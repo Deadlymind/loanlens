@@ -58,8 +58,9 @@ export type Tool = (typeof TOOLS)[number];
 export const readTool = (value: unknown): Tool => TOOLS.find((tool) => isRecord(value) && value.tool === tool) ?? "loan";
 
 /** A loan without the marks that every visit gives it anew, its parts in a fixed order: this changes only when somebody changes the loan. */
-function plainLoan({ id: _id, lumps, rateChanges, ...rest }: Scenario) {
-  return [Object.entries(rest).sort(([a], [b]) => (a < b ? -1 : 1)), lumps.map(({ date, amount }) => [date, amount]), rateChanges.map(({ date, rate }) => [date, rate])] as const;
+function plainLoan({ id: _id, extraEarlier, lumps, rateChanges, ...rest }: Scenario) {
+  const dated = (list: Scenario["lumps"]) => list.map(({ date, amount }) => [date, amount]);
+  return [Object.entries(rest).sort(([a], [b]) => (a < b ? -1 : 1)), dated(extraEarlier), dated(lumps), rateChanges.map(({ date, rate }) => [date, rate])] as const;
 }
 
 /** The same loan, whatever it is called. */
@@ -176,6 +177,13 @@ export const textOfSaved = ({ name, savedAt, currency, scenario }: SavedLoan): s
 /** Puts other loans on the desk, in place of the ones there. What was saved stays. */
 export const putOn = (desk: Desk, open: Open): Desk => ({ ...open, plans: noPlans, saved: desk.saved });
 
+/** A name that no saved loan has yet: "Boat", or else "Boat (2)". */
+export function freeName(name: string, saved: readonly SavedLoan[]): string {
+  let free = name;
+  for (let count = 2; saved.some((one) => one.name === free); count++) free = `${name} (${count})`;
+  return free;
+}
+
 /**
  * Adds saved loans of the classic design to the ones here. Two loans of one name both stay, the second one with a
  * number. One that is here already is not added again.
@@ -184,9 +192,7 @@ export function takeOver(desk: Desk, news: readonly SavedLoan[]): Desk {
   const saved = [...desk.saved];
   for (const item of news) {
     if (saved.some((one) => one.currency === item.currency && one.name === item.name && sameLoan(one.scenario, item.scenario))) continue;
-    let name = item.name;
-    for (let count = 2; saved.some((one) => one.name === name); count++) name = `${item.name} (${count})`;
-    saved.push({ ...item, id: newId(), name });
+    saved.push({ ...item, id: newId(), name: freeName(item.name, saved) });
   }
   // The newest stands first, wherever it was saved.
   return { ...desk, saved: saved.sort((a, b) => b.savedAt.localeCompare(a.savedAt)) };
@@ -239,6 +245,7 @@ export function copyLoan(desk: Desk): Desk {
     id: newId(),
     name: "",
     slot: freeSlot(desk.loans),
+    extraEarlier: loan.extraEarlier.map((one) => ({ ...one, id: newId() })),
     lumps: loan.lumps.map((lump) => ({ ...lump, id: newId() })),
     rateChanges: loan.rateChanges.map((change) => ({ ...change, id: newId() })),
   };

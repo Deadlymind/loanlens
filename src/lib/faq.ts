@@ -33,7 +33,7 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "How do I find out what it takes to be done by a certain day?",
-    a: "Drag the flag to that day, or enter it under “Pay extra”. LoanLens looks for the smallest extra payment, to the cent, with which the last payment falls on or before that day. If you know what you can pay instead, enter that and read off when the loan is done, or how large a loan it would repay.",
+    a: "Drag the flag to that day, or enter it under “Pay extra”. LoanLens looks for the smallest extra payment, to the cent, with which the last payment falls on or before that day. On a loan you are paying back already, a new extra begins with the next payment, and what you paid extra before stays in the figures. If you know what you can pay instead, enter that and read off when the loan is done, or how large a loan it would repay.",
   },
   {
     q: "How do extra payments work here?",

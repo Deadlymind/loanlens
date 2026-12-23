@@ -45,6 +45,7 @@
 .loan-tab > button:first-child {
   overflow: hidden;
   min-width: 0;
+  flex-shrink: 1;
   height: 44px;
   padding: 0 8px 0 16px;
   padding-inline: 16px 18px;
@@ -99,8 +100,9 @@
   position: relative;
   min-width: 0;
 }
+/* Somebody who stands at the very top still has the sky above his head. */
 .view-land {
-  --from-top: 16px;
+  --from-top: 58px;
 }
 .view[data-old] :is(.drawing, .walks, .plumb, .rock-name, .spared, .freed) {
   opacity: 0.4;
@@ -112,6 +114,7 @@
   line-height: 1.12;
 }
 .answer-head b {
+  font-family: var(--figures);
   font-weight: 620;
 }
 .answer-more {
@@ -272,6 +275,14 @@
   gap: 6px;
 }
 
+.form-pane,
+.tool-panel,
+.scroller,
+.wide-table {
+  scrollbar-color: var(--far-line) transparent;
+  scrollbar-width: thin;
+}
+
 /* ---------- The tools ---------- */
 .tool {
   min-width: 0;
@@ -361,7 +372,7 @@
 }
 .sums {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
   gap: 30px 44px;
 }
 .sum-of {
@@ -428,7 +439,7 @@
 }
 .facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 0 44px;
 }
 .fact {
@@ -679,11 +690,32 @@
 .desk .scroller .spacer {
   background: none;
 }
+/* Pushed aside on a phone the date stays, and the edge fades where more columns follow. */
+@media (max-width: 639px) {
+  .desk .scroller :is(th, td):first-child {
+    position: sticky;
+    z-index: 1;
+    inset-inline-start: 0;
+    background: var(--paper);
+  }
+  .desk .scroller :is(thead, tfoot) :is(th, td):first-child {
+    z-index: 2;
+  }
+  .desk .scroller tr[data-here] th {
+    background: var(--sky);
+  }
+  .scroller[data-more] {
+    mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent);
+  }
+  [dir="rtl"] .scroller[data-more] {
+    mask-image: linear-gradient(to left, #000 calc(100% - 30px), transparent);
+  }
+}
 
 /* Pay extra */
 .aims {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
   gap: 26px 52px;
 }
 .offers {
@@ -704,6 +736,47 @@
 .offers b,
 .verdict {
   font-weight: 640;
+}
+
+/* On a phone these tables become blocks: the name of a line on top, its figures below it. */
+@media (max-width: 639px) {
+  .desk .in-blocks :is(table, tbody, tr, th, td) {
+    display: block;
+  }
+  .desk .in-blocks thead {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .desk .in-blocks tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 14px;
+    padding-block: 12px;
+    border-block-end: 1px solid var(--line);
+  }
+  .desk .in-blocks :is(th, td) {
+    padding: 0;
+    border: 0;
+    text-align: start;
+    white-space: normal;
+  }
+  .desk .in-blocks th {
+    grid-column: 1 / -1;
+    font-weight: 640;
+  }
+  .desk .in-blocks td:empty {
+    display: none;
+  }
+  .desk .in-blocks td::before {
+    display: block;
+    color: var(--ink-2);
+    content: attr(data-name);
+    content: attr(data-name) / "";
+    font-size: 0.93rem;
+  }
 }
 
 /* If rates rise */
@@ -749,7 +822,7 @@
 .swap {
   display: grid;
   align-items: start;
-  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
   gap: 24px 52px;
 }
 .swap-in,
@@ -761,6 +834,16 @@
 .swap-in > *,
 .swap-out > .wide-table {
   width: 100%;
+}
+/* Three columns fit everywhere when the names on the left may take two lines. */
+.desk .swap-out :is(th, td):first-child {
+  white-space: normal;
+}
+.desk .swap-out :is(th, td) {
+  padding-inline-start: 12px;
+}
+.swap .row {
+  align-items: start;
 }
 .verdict {
   font-size: 1.28rem;
@@ -829,6 +912,45 @@
 .compare td small {
   display: block;
 }
+/* Beside each other on a phone as well: the name of a line stands above its figures. */
+@media (max-width: 639px) {
+  .desk .compare :is(table, thead, tbody, th, td) {
+    display: block;
+  }
+  /* Three loans fit. A fourth one is half in view and can be pulled in. */
+  .desk .compare tr {
+    display: grid;
+    min-width: max-content;
+    grid-template-columns: repeat(var(--loans), minmax(116px, 1fr));
+    border-block-end: 1px solid var(--line);
+  }
+  .desk .compare :is(th, td) {
+    padding: 6px 10px 6px 0;
+    padding-inline: 0 10px;
+    border: 0;
+    overflow-wrap: break-word;
+    text-align: start;
+    white-space: normal;
+  }
+  .desk .compare thead button {
+    max-width: 100%;
+  }
+  .desk .compare tbody th {
+    position: sticky;
+    inset-inline-start: 0;
+    grid-column: 1 / -1;
+    justify-self: start;
+    padding-block: 10px 0;
+    color: var(--ink-2);
+  }
+  .desk .compare thead td {
+    display: none;
+  }
+  .desk .compare td[data-front] {
+    background: none;
+    font-weight: 620;
+  }
+}
 .compare thead button {
   overflow: hidden;
   max-width: 190px;
@@ -842,16 +964,19 @@
 .compare td[data-front] {
   background: var(--paper-2);
 }
-.desk .compare :is(th, td) {
-  padding-inline: 16px;
-  vertical-align: top;
-}
-.desk .compare :is(th, td):first-child {
-  position: sticky;
-  z-index: 1;
-  inset-inline-start: 0;
-  background: var(--paper);
-  white-space: normal;
+@media (min-width: 640px) {
+  .desk .compare :is(th, td) {
+    padding-inline: 16px;
+    vertical-align: top;
+  }
+  .desk .compare :is(th, td):first-child {
+    position: sticky;
+    z-index: 1;
+    min-width: 11em;
+    inset-inline-start: 0;
+    background: var(--paper);
+    white-space: normal;
+  }
 }
 .add-loan {
   display: grid;
@@ -898,26 +1023,28 @@
   position: fixed;
   z-index: 7;
   inset: auto 0 0;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  display: flex;
   padding-block-end: env(safe-area-inset-bottom);
   background: var(--ground);
   color: var(--on-ground-2);
 }
+/* A longer word gets a wider place, and no word is torn. */
 .places button {
   display: grid;
-  min-width: 0;
+  min-width: min-content;
   min-height: 58px;
+  flex: 1 1 20%;
   align-content: center;
   gap: 4px;
   justify-items: center;
-  padding: 4px 2px;
+  padding: 4px 3px;
   border: 0;
   background: none;
-  font-size: 0.86rem;
+  font-size: clamp(0.72rem, 0.4rem + 2vw, 0.86rem);
   font-weight: 540;
+  hyphens: manual;
   line-height: 1.1;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 .places button[aria-current] {
   background: var(--ground-2);
@@ -960,8 +1087,12 @@
     line-height: 1.35;
   }
   .view-land {
-    --from-top: 8px;
-    height: clamp(172px, 25svh, 330px);
+    --from-top: 38px;
+    height: clamp(190px, 27svh, 350px);
+  }
+  .view-land .walker {
+    transform: scale(0.62);
+    transform-origin: 50% 100%;
   }
   .view-land .rock-name,
   .view-land .spared {
@@ -1013,10 +1144,10 @@
     display: none;
   }
   .view-land .axis-plot {
-    height: 60px;
+    min-height: 60px;
+    padding-block: 27px 9px;
   }
   .view-land .readout {
-    top: 27px;
     font-size: 0.95rem;
   }
   .view-land .readout strong {
@@ -1042,13 +1173,13 @@
   }
 }
 /* What gets the focus never hides behind the mountain or the bar at the bottom. */
-@media (max-width: 959px) and (min-height: 521px) {
+@media (max-width: 959px) and (min-height: 601px) {
   html:has(.places) {
-    scroll-padding-block: calc(25svh + 170px) calc(76px + env(safe-area-inset-bottom));
+    scroll-padding-block: calc(27svh + 176px) calc(76px + env(safe-area-inset-bottom));
   }
 }
-/* A phone on its side has no room for a mountain that stays. */
-@media (max-width: 959px) and (max-height: 520px) {
+/* A phone on its side, or a very small one, has no room for a mountain that stays. */
+@media (max-width: 959px) and (max-height: 600px) {
   .desk-top {
     position: static;
   }
@@ -1065,13 +1196,22 @@
   .desk-top {
     display: contents;
   }
-  .loans {
+  .desk-bar {
     z-index: 2;
-    grid-area: 1 / 1;
+    display: flex;
+    grid-area: 1 / 1 / 2 / 3;
+  }
+  /* As wide as the loan below, and wider when several loans need the room. */
+  .loans {
+    min-width: max(380px, 31%);
+    flex: 0 1 auto;
     padding-inline-start: calc(var(--gutter) - 16px);
   }
+  .loan-tab {
+    max-width: 260px;
+  }
   .actions {
-    grid-area: 1 / 2;
+    flex: 1 0 auto;
     padding-inline: 12px 24px;
   }
   .view {

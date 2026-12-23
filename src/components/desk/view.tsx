@@ -7,7 +7,7 @@ import { describePeriods, type Formatter } from "@/lib/loan/format";
 import { ahead, dayOf, indexOn, type Profile, profileOf } from "@/lib/loan/mountain";
 import type { Refinance } from "@/lib/loan/refinance";
 import type { Rise } from "@/lib/loan/rise";
-import type { Resolved } from "@/lib/loan/scenario";
+import type { Resolved, Scenario } from "@/lib/loan/scenario";
 import { each, nameOf } from "@/lib/say";
 import { Landscape, type Ridge } from "../landscape";
 import { Outcome, shrinks } from "../outcome";
@@ -18,7 +18,7 @@ import { useToday } from "../use-today";
 export function Answer({ resolved, error, fmt }: { resolved: Resolved; error: string; fmt: Formatter }) {
   const { summary, scenario, schedule, spec, solved } = resolved;
   const big = (text: string) => <b>{text}</b>;
-  const payment = <Rich text={each("{amount}", scenario.frequency)} parts={{ amount: big(fmt.money(summary.payment)) }} />;
+  const payment = <Rich text={each("{amount}", resolved)} parts={{ amount: big(fmt.money(summary.payment)) }} />;
   const later = summary.laterPayment;
   return (
     <div className="answer" data-old={error ? "" : undefined}>
@@ -57,12 +57,14 @@ interface ViewProps {
   swap: Refinance | null;
   day: number | null;
   onDay: (day: number) => void;
-  onExtra: (extra: number) => void;
+  /** The next payment of a loan that is running. */
+  next: string;
+  onExtra: (extra: Partial<Scenario>) => void;
   fmt: Formatter;
 }
 
 /** The mountain of the loan in front. What a tool tries out is drawn around it. */
-export function View({ tool, resolved, error, others, rises, swap, day, onDay, onExtra, fmt }: ViewProps) {
+export function View({ tool, resolved, error, others, rises, swap, day, onDay, next, onExtra, fmt }: ViewProps) {
   const { schedule, base, summary, scenario } = resolved;
   const today = useToday();
   const front = useMemo(() => mountainOf(resolved), [resolved]);
@@ -96,6 +98,8 @@ export function View({ tool, resolved, error, others, rises, swap, day, onDay, o
     <Landscape
       className="view-land"
       front={front}
+      name={tool === "swap" ? t("Old loan") : nameOf(scenario)}
+      own={tool !== "swap" && scenario.name !== ""}
       behind={behind}
       ridges={ridges}
       names={plain}
@@ -105,7 +109,7 @@ export function View({ tool, resolved, error, others, rises, swap, day, onDay, o
       onDay={onDay}
       today={today}
       saved={saved ? { months: saved.months, interest: fmt.moneyRounded(saved.interest) } : null}
-      finish={plain && !error ? finishOf(resolved, onExtra) : undefined}
+      finish={plain && !error ? finishOf(resolved, next, onExtra) : undefined}
     />
   );
 }

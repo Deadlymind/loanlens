@@ -1,9 +1,9 @@
 "use client";
 import { ChevronDown } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { isIsoDate } from "@/lib/loan/dates";
-import { type Formatter, parseNumber } from "@/lib/loan/format";
+import { type Formatter, readNumber } from "@/lib/loan/format";
 
 type NumberKind = "money" | "percent" | "count";
 
@@ -28,6 +28,9 @@ export interface NumberProps {
 const tidy = (value: number) => Math.round(value * 1e6) / 1e6;
 const stepOf = (kind: NumberKind, value: number) => (kind === "percent" ? 0.1 : kind === "count" ? 1 : 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, value))) - 2));
 
+/** So long the page waits before it says that 1,000,0 is no number: the last digits may still come. */
+const PATIENCE = 900;
+
 /**
  * A field for a number, written the way the visitor writes numbers. What cannot be read is said at
  * once and never replaced by a guess: the last number counts until there is a new one.
@@ -36,19 +39,39 @@ export function useNumber({ label, value, onChange, fmt, kind, min = 0, max = 1e
   const own = useId();
   const [typed, setTyped] = useState<string | null>(null);
   const [wrong, setWrong] = useState("");
+  // Somebody left the field with half a number in it: what counted then. It stays there with its message until something changes.
+  const [left, setLeft] = useState<number | null>(null);
+  const later = useRef({ timer: 0, text: "" });
   const written = kind === "money" ? fmt.field(value) : fmt.number(value, 5);
-  const shown = typed ?? written;
+  const stale = left !== null && left !== value;
+  const shown = typed === null || stale ? written : typed;
 
+  const wait = (text: string) => {
+    window.clearTimeout(later.current.timer);
+    later.current = { timer: text ? window.setTimeout(() => setWrong(text), PATIENCE) : 0, text };
+  };
+  const clear = () => {
+    wait("");
+    setTyped(null);
+    setWrong("");
+    setLeft(null);
+  };
   const read = (text: string) => {
     setTyped(text);
+    setLeft(null);
+    wait("");
     if (!text.trim()) {
       if (optional) onChange(min);
       setWrong(optional ? "" : t("Without a number here, {value} still counts.", { value: written }));
       return;
     }
-    const number = parseNumber(text, fmt.decimal, kind === "money", fmt.digits);
-    if (number === null) setWrong(t("“{text}” is not a number. {value} still counts.", { text: text.trim().slice(0, 24), value: written }));
-    else if (number < min || number > max) setWrong(t("Between {min} and {max}. {value} still counts.", { min: fmt.number(min), max: fmt.number(max), value: written }));
+    const number = readNumber(text, fmt.decimal, kind === "money", fmt.digits);
+    const none = t("“{text}” is not a number. {value} still counts.", { text: text.trim().slice(0, 24), value: written });
+    if (number === null) setWrong(none);
+    else if (number === "unfinished") {
+      setWrong("");
+      wait(none);
+    } else if (number < min || number > max) setWrong(t("Between {min} and {max}. {value} still counts.", { min: fmt.number(min), max: fmt.number(max), value: written }));
     else if (whole && !Number.isInteger(number)) setWrong(t("Whole numbers only. {value} still counts.", { value: written }));
     else {
       setWrong("");
@@ -60,19 +83,18 @@ export function useNumber({ label, value, onChange, fmt, kind, min = 0, max = 1e
     if (way && !event.altKey && !event.ctrlKey && !event.metaKey) {
       event.preventDefault();
       const by = (step ?? stepOf(kind, value)) * (event.shiftKey ? 10 : 1);
-      setTyped(null);
-      setWrong("");
+      clear();
       onChange(Math.min(max, Math.max(min, tidy(value + way * by))));
     }
     if (event.key === "Enter") {
-      setTyped(null);
-      setWrong("");
+      clear();
       event.currentTarget.select();
     }
   };
+  const said = stale ? "" : wrong;
   return {
     shown,
-    wrong,
+    wrong: said,
     message: `${own}-wrong`,
     input: {
       id: id ?? own,
@@ -86,14 +108,19 @@ export function useNumber({ label, value, onChange, fmt, kind, min = 0, max = 1e
       "aria-valuemin": min,
       "aria-valuemax": max,
       "aria-valuetext": written,
-      "aria-invalid": wrong ? true : undefined,
-      "aria-describedby": [describedBy, wrong ? `${own}-wrong` : ""].filter(Boolean).join(" ") || undefined,
+      "aria-invalid": said ? true : undefined,
+      "aria-describedby": [describedBy, said ? `${own}-wrong` : ""].filter(Boolean).join(" ") || undefined,
       value: shown,
       onChange: (event: { target: { value: string } }) => read(event.target.value),
       onKeyDown: press,
       onBlur: () => {
-        setTyped(null);
-        setWrong("");
+        const { timer, text } = later.current;
+        const unsaid = timer !== 0 && text !== wrong;
+        if (!unsaid) return clear();
+        window.clearTimeout(timer);
+        later.current = { timer: 0, text: "" };
+        setWrong(text);
+        setLeft(value);
       },
     },
   };

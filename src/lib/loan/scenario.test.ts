@@ -179,10 +179,10 @@ describe("export", () => {
     const facts = factsOf(resolved);
     const said = (label: string) => facts.find((fact) => fact.label === label);
     expect(said("Total interest")?.minor).toBe(resolved.summary.totalInterest);
-    expect(said("Payoff date")?.date).toBe(resolved.schedule.rows[resolved.schedule.rows.length - 1].date);
+    expect(said("Date of the last payment")?.date).toBe(resolved.schedule.rows[resolved.schedule.rows.length - 1].date);
     expect(said("Total cost (amount borrowed + interest + fees)")?.minor).toBe(200000_00 + resolved.summary.totalInterest + 1500_00 + resolved.schedule.totals.fee);
     // What is not there is not said: this loan has no fee added to it.
-    expect(said("Starting balance (with financed fees)")).toBeUndefined();
+    expect(said("Loan with the fees added")).toBeUndefined();
     const sheet = strFromU8(unzipSync(scheduleXlsx(resolved))["xl/worksheets/sheet3.xml"]);
     expect(sheet).toContain(`<v>${resolved.summary.totalInterest / 100}</v>`);
   });

@@ -171,6 +171,7 @@ export function Figures({ resolved, front, day, onDay, fmt }: { resolved: Resolv
   const last = rows[rows.length - 1];
   const saved = shrinks(summary) ? summary.saved : null;
   const one = 10 ** resolved.digits;
+  const changeNames = [t("Rate before"), t("Rate after"), t("Payment before"), t("Payment after"), t("First payment at the new rate")];
   return (
     <div className="figures">
       <div className="sums">
@@ -207,7 +208,7 @@ export function Figures({ resolved, front, day, onDay, fmt }: { resolved: Resolv
       </div>
       <div className="facts">
         <Fact name={t("Payments")} value={summary.periods === summary.scheduledPeriods ? fmt.number(summary.periods) : t("{count} instead of {planned}", { count: fmt.number(summary.periods), planned: fmt.number(summary.scheduledPeriods) })} more={explained("Term")} />
-        <Fact name={t("Last payment")} value={t("{amount} on {date}", { amount: fmt.money(last.payment + last.extra), date: fmt.date(last.date) })} more={t(methodNotes.find((note) => note.title === "Final payment")?.text ?? "")} />
+        <Fact name={t("Last payment")} value={t("{amount} on {date}", { amount: fmt.money(last.payment + last.extra), date: fmt.date(last.date) })} more={t(methodNotes.find((note) => note.title === "Last payment")?.text ?? "")} />
         {saved ? <Fact name={t("Saved by extra payments")} value={saved.months > 0 ? t("{amount}, {time}", { amount: fmt.money(saved.interest), time: sooner(saved.months) }) : fmt.money(saved.interest)} more={t("{payments} fewer than without them. {explained}", { payments: paymentCount(saved.periods), explained: explained("Extra payment") })} /> : null}
         <Fact name={t("Interest for each {one} borrowed", { one: fmt.money(one) })} value={fmt.money(Math.round(summary.interestRatio * one))} more={t("Total interest divided by the amount borrowed.")} />
         {summary.principal !== summary.loanAmount ? <Fact name={t("Loan with the fees added")} value={fmt.money(summary.principal)} more={explained("Fees at the start")} /> : null}
@@ -219,27 +220,28 @@ export function Figures({ resolved, front, day, onDay, fmt }: { resolved: Resolv
       {schedule.rateEvents.length ? (
         <section>
           <h3>{t("What each rate change does")}</h3>
-          <div className="wide-table" role="region" tabIndex={0} aria-label={t("What each rate change does")}>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{t("From")}</th>
-                  <th scope="col">{t("Rate before")}</th>
-                  <th scope="col">{t("Rate after")}</th>
-                  <th scope="col">{t("Payment before")}</th>
-                  <th scope="col">{t("Payment after")}</th>
-                  <th scope="col">{t("First payment at the new rate")}</th>
+          <div className="wide-table in-blocks" role="region" tabIndex={0} aria-label={t("What each rate change does")}>
+            <table role="table">
+              <thead role="rowgroup">
+                <tr role="row">
+                  {[t("From"), ...changeNames].map((name) => (
+                    <th key={name} role="columnheader" scope="col">
+                      {name}
+                    </th>
+                  ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {schedule.rateEvents.map((event) => (
-                  <tr key={event.period}>
-                    <th scope="row">{fmt.date(event.effective)}</th>
-                    <td>{fmt.percent(event.fromRate)}</td>
-                    <td>{fmt.percent(event.toRate)}</td>
-                    <td>{fmt.money(event.fromPayment)}</td>
-                    <td>{fmt.money(event.toPayment)}</td>
-                    <td>{fmt.date(event.paymentDate)}</td>
+                  <tr key={event.period} role="row">
+                    <th role="rowheader" scope="row">
+                      {fmt.date(event.effective)}
+                    </th>
+                    {[fmt.percent(event.fromRate), fmt.percent(event.toRate), fmt.money(event.fromPayment), fmt.money(event.toPayment), fmt.date(event.paymentDate)].map((value, index) => (
+                      <td key={changeNames[index]} role="cell" data-name={changeNames[index]}>
+                        {value}
+                      </td>
+                    ))}
                   </tr>
                 ))}
               </tbody>

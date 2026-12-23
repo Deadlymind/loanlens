@@ -2,14 +2,15 @@ import { t } from "@/i18n";
 import { LETTERS, SAMPLE_NAME } from "./desk";
 import type { Frequency } from "./loan/dates";
 import { describeMonths, paymentCount, type Formatter } from "./loan/format";
-import type { Note, Scenario } from "./loan/scenario";
+import type { Note, Resolved, Scenario } from "./loan/scenario";
 
 /** What a loan is called on the page: its own name, or the letter of its place. */
 export const nameOf = (loan: Pick<Scenario, "name" | "slot">): string => (loan.name === SAMPLE_NAME ? t(SAMPLE_NAME) : loan.name || t("Loan {letter}", { letter: LETTERS[loan.slot] ?? "A" }));
 
-/** "1,199.10 a month": whole phrases, because languages order them differently. */
-export function each(amount: string, frequency: Frequency): string {
-  switch (frequency) {
+/** "1,199.10 a month": whole phrases, because languages order them differently. A loan that is paid back in one go is paid once. */
+export function each(amount: string, { summary, scenario }: Pick<Resolved, "summary" | "scenario">): string {
+  if (summary.scheduledPeriods === 1) return t("{amount} once", { amount });
+  switch (scenario.frequency) {
     case "monthly":
       return t("{amount} a month", { amount });
     case "semimonthly":

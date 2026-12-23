@@ -104,7 +104,7 @@ export interface FinishProps {
 const keys: Record<string, number | undefined> = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -12, PageUp: 12 };
 
 /** The flag at the end. It can be dragged: the page then works out what it takes to be there by that day. */
-function Finish({ across, date, finish, saved }: { across: number; date: string; finish?: FinishProps; saved: string }) {
+function Finish({ across, date, finish, saved, bare }: { across: number; date: string; finish?: FinishProps; saved: string; bare: boolean }) {
   const drag = (event: PointerEvent<HTMLDivElement>) => {
     const plot = event.currentTarget.parentElement;
     if (!plot || !finish) return;
@@ -126,10 +126,12 @@ function Finish({ across, date, finish, saved }: { across: number; date: string;
         <path className="flag-pole" d="M4 0h4v58H4Z" />
         <path className="flag-cloth" d="M8 3h26l-8 10 8 10H8Z" />
       </svg>
-      <span className="finish-words">
-        <strong>{date}</strong>
-        {saved ? <span>{saved}</span> : null}
-      </span>
+      {bare ? null : (
+        <span className="finish-words">
+          <strong>{date}</strong>
+          {saved ? <span>{saved}</span> : null}
+        </span>
+      )}
     </>
   );
   // Close to the right edge the flag blows to the left, where there is room.
@@ -176,10 +178,40 @@ export interface Ridge {
 }
 
 const noRidges: readonly Ridge[] = [];
+const endOf = (profile: Profile): number => profile.days[profile.days.length - 1];
+
+interface End {
+  id: string;
+  name: string;
+  own: boolean;
+  day: number;
+  date: string;
+}
+
+/**
+ * The names of several mountains, each on a pole where its mountain ends. They stand one above the other, the first
+ * end at the bottom, so that no name lies on another and no pole runs through one.
+ */
+function Ends({ ends, frame, fmt }: { ends: readonly End[]; frame: Frame; fmt: Formatter }) {
+  const rows = [...ends].sort((a, b) => a.day - b.day);
+  // The lowest is drawn last, in front of the poles of the others.
+  return rows.map((_, index) => rows.length - 1 - index).map((row) => {
+    const { id, name, own, day, date } = rows[row];
+    const across = acrossPercent(day, frame);
+    return (
+      <p key={id} className="end" style={{ left: `${across}%`, "--across": across / 100, "--row": row } as CSSProperties}>
+        <strong data-user-content={own ? "" : undefined}>{name}</strong> <span>{fmt.monthYear(date)}</span>
+      </p>
+    );
+  });
+}
 
 interface LandscapeProps {
   /** The loan somebody walks along. */
   front: Profile;
+  /** What it is called, where other mountains have names as well. */
+  name?: string;
+  own?: boolean;
   frequency: Frequency;
   fmt: Formatter;
   /** The same loan without the extra payments. */
@@ -201,7 +233,7 @@ interface LandscapeProps {
 }
 
 /** The loan as a landscape: time along the ground, what is still to be paid as height, and somebody walking down. */
-export function Landscape({ front, frequency, fmt, behind = null, ridges = noRidges, day, onDay, finish, saved = null, names = true, today = "", className = "", children }: LandscapeProps) {
+export function Landscape({ front, name = "", own = false, frequency, fmt, behind = null, ridges = noRidges, day, onDay, finish, saved = null, names = true, today = "", className = "", children }: LandscapeProps) {
   useLocale();
   const frame = useMemo(() => frameOf([front, ...(behind ? [behind] : []), ...ridges.map((ridge) => ridge.profile)]), [front, behind, ridges]);
   const last = front.days.length - 1;
@@ -211,9 +243,14 @@ export function Landscape({ front, frequency, fmt, behind = null, ridges = noRid
   const end = acrossPercent(front.days[last], frame);
   const start = acrossPercent(front.days[0], frame);
   const interest = front.interest[at];
-  const whole = wholeOf(front, at);
-  const said = whole <= 0 ? t("Nothing left to pay") : interest > 0 ? t("{amount} to go, {interest} of it interest", { amount: fmt.moneyRounded(whole), interest: fmt.moneyRounded(interest) }) : t("{amount} to go", { amount: fmt.moneyRounded(whole) });
+  const sayAt = (index: number) => {
+    const [whole, inIt] = [wholeOf(front, index), front.interest[index]];
+    if (whole <= 0) return t("Nothing left to pay");
+    return inIt > 0 ? t("{amount} to go, {interest} of it interest", { amount: fmt.moneyRounded(whole), interest: fmt.moneyRounded(inIt) }) : t("{amount} to go", { amount: fmt.moneyRounded(whole) });
+  };
+  const said = sayAt(at);
   const date = fmt.monthYear(front.dates[at]);
+  const named = ridges.flatMap(({ id, name: called, own: typed = false, profile }) => (called ? [{ id, name: called, own: typed, day: endOf(profile), date: profile.end }] : []));
   const years = useMemo(() => marksOf(isoOf(frame.from), isoOf(frame.to), 8), [frame]);
   const levels = useMemo(() => levelsOf(frame.top, fmt.digits, 3), [frame, fmt.digits]);
   const [behindIt, before] = [ridges.filter((ridge) => !ridge.inFront), ridges.filter((ridge) => ridge.inFront)];
@@ -263,18 +300,12 @@ export function Landscape({ front, frequency, fmt, behind = null, ridges = noRid
           </>
         ) : null}
         {children}
-        {ridges.map((ridge, index) =>
-          ridge.name ? (
-            <p key={ridge.id} className="ridge-end" style={{ left: `${acrossPercent(ridge.profile.days[ridge.profile.days.length - 1], frame)}%`, "--across": acrossPercent(ridge.profile.days[ridge.profile.days.length - 1], frame) / 100, "--row": index } as CSSProperties}>
-              <strong data-user-content={ridge.own ? "" : undefined}>{ridge.name}</strong> {fmt.monthYear(ridge.profile.end)}
-            </p>
-          ) : null,
-        )}
+        {named.length ? <Ends ends={[{ id: "front", name, own, day: front.days[last], date: front.end }, ...named]} frame={frame} fmt={fmt} /> : null}
         <div className="plumb" style={{ left: `${across}%`, height: `${up}%` }} aria-hidden="true" />
         <div className="walks" style={{ left: `${across}%`, bottom: `${up}%` }} aria-hidden="true">
           <Walker load={front.interest[0] > 0 ? interest / front.interest[0] : 0} />
         </div>
-        <Finish across={end} date={fmt.monthYear(front.end)} finish={finish} saved={saved && saved.months > 0 ? sooner(saved.months) : ""} />
+        <Finish across={end} date={fmt.monthYear(front.end)} finish={finish} saved={saved && saved.months > 0 ? sooner(saved.months) : ""} bare={named.length > 0} />
       </div>
       <div className="axis">
         <div className="axis-plot">
@@ -289,6 +320,10 @@ export function Landscape({ front, frequency, fmt, behind = null, ridges = noRid
           </div>
           <p className="readout" style={{ left: `${across}%`, "--across": `${across}%` } as CSSProperties} aria-hidden="true">
             <strong>{date}</strong> <span>{said}</span>
+          </p>
+          {/* The longest one, unseen: it keeps the room, so that nothing jumps where one position needs a second line. */}
+          <p className="readout is-room" aria-hidden="true">
+            <strong>{date}</strong> <span>{sayAt(0)}</span>
           </p>
         </div>
       </div>

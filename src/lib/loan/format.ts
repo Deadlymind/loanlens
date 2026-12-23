@@ -156,59 +156,83 @@ export function makeFormatter(currency: string, locale: string, words?: string):
 /** What may stand next to a number without changing it: currency signs, codes such as EUR, and short names such as kr. */
 const besides = /(?:[A-Z]{1,3}(?=\p{Sc})|[A-Z]{3}(?!\p{L})|kr|zł|Kč|Fr|Rs|Rp|Ft|lei|TL|руб|грн|R)\.?|\p{Script=Arabic}[\p{Script=Arabic}.]*|[円元圆원]|[\p{Sc}%٪]/gu;
 
-/**
- * Read a number the way the chosen format writes it. "1.234,56" and "1,234.56" are both
- * understood: the format's own decimal separator wins, and a lone separator followed by exactly
- * three digits is read as a thousands separator, unless the currency really has three decimals.
- * "250k" and "1.2m" are understood as well. Anything else that is no number gives null: a guess
- * would be a wrong result without a warning.
- */
-export function parseNumber(text: string, decimal: string, allowGrouping = true, digits = 2): number | null {
-  // Digits of any script (Arabic-Indic, Persian, Bengali, Devanagari, full-width Japanese) are read like
-  // their Latin forms; NFKC turns the full-width ０-９ ． ， into ASCII first.
-  text = text
+/** Digits of any script, such as Arabic-Indic, Bengali or full-width Japanese ones, as their Latin forms, and one form for every kind of space and minus. */
+function latin(text: string, decimal: string): string {
+  return text
     .normalize("NFKC")
-    .replace(/\p{Nd}/gu, (d) => {
-      const cp = d.codePointAt(0) as number;
-      let zero = cp;
-      while (zero > cp - 9 && /\p{Nd}/u.test(String.fromCodePoint(zero - 1))) zero--;
-      return String(cp - zero);
+    .replace(/\p{Nd}/gu, (digit) => {
+      const code = digit.codePointAt(0) as number;
+      let zero = code;
+      while (zero > code - 9 && /\p{Nd}/u.test(String.fromCodePoint(zero - 1))) zero--;
+      return String(code - zero);
     })
     .replace(/٫/g, decimal)
-    .replace(/٬/g, "")
+    .replace(/٬/g, decimal === "," ? "." : ",")
     .replace(/[\u200e\u200f\u061c]/g, "")
     .replace(/[−–]/g, "-")
+    .replace(/[\s’']+/g, " ")
     .trim();
+}
+
+/**
+ * Read a number the way the chosen format writes it. "1.234,56" and "1,234.56" are both
+ * understood: of two different marks the last one is the decimal mark. A single one is the decimal
+ * mark as well, unless it stands before exactly three digits, as in 200.000 or 200,000: then it
+ * parts the thousands. "250k" and "1.2m" are understood too.
+ *
+ * Thousands have to be parted in threes, or the Indian way as in 12,34,567. "unfinished" means that
+ * only the last three are not complete yet. Anything else is no number and gives null: a guess would
+ * be a wrong result without a warning.
+ */
+export function readNumber(text: string, decimal: string, allowGrouping = true, digits = 2): number | "unfinished" | null {
+  let s = latin(text, decimal);
   let times = 1;
-  const short = allowGrouping ? /\d\s*([km])$/i.exec(text) : null;
+  const short = allowGrouping ? /\d ?([km])$/i.exec(s) : null;
   if (short) {
     times = short[1].toLowerCase() === "k" ? 1000 : 1_000_000;
-    text = text.slice(0, -1);
+    s = s.slice(0, -1);
   }
-  let s = text.replace(besides, "").replace(/[\s’']/g, "").replace(/^\+/, "");
-  if (!/^-?[\d.,]*\d[\d.,]*$/.test(s)) return null;
+  s = s.replace(besides, "").replace(/ *([.,]) */g, "$1").trim().replace(/^\+ ?/, "");
   const negative = s.startsWith("-");
-  s = s.replace(/-/g, "");
-  let other = decimal === "," ? "." : ",";
-  // With both separators present, the one that comes last is the decimal mark (1,234.56 and 1.234,56).
-  // A decimal mark cannot appear twice either: 1.234.567 in a point-decimal format is grouping.
-  if (s.includes(decimal) && (s.lastIndexOf(other) > s.lastIndexOf(decimal) || s.indexOf(decimal) !== s.lastIndexOf(decimal))) [decimal, other] = [other, decimal];
-  if (s.includes(decimal)) {
-    const at = s.lastIndexOf(decimal);
-    const head = s.slice(0, at);
-    const tail = s.slice(at + 1);
-    // 200.000 in a format with a decimal point: no currency with cents has thousandths, so it is 200,000.
-    const thousands = allowGrouping && digits < 3 && times === 1 && tail.length === 3 && /^[1-9]\d{0,2}$/.test(head);
-    s = `${head.split(other).join("").split(decimal).join("")}${thousands ? "" : "."}${tail}`;
-  } else if (s.includes(other)) {
-    const pieces = s.split(other);
-    // A field that cannot hold a thousand (a rate, a percentage) has no use for a thousands separator: 6,125 is 6.125.
-    const grouped = allowGrouping && (pieces.length > 2 || (pieces[1].length === 3 && pieces[0].length > 0 && pieces[0] !== "0"));
-    s = grouped ? pieces.join("") : `${pieces[0]}.${pieces[1]}`;
+  if (negative) s = s.slice(1).trim();
+  if (!/^[\d., ]*\d[\d., ]*$/.test(s)) return null;
+
+  const [dots, commas] = [s.split(".").length - 1, s.split(",").length - 1];
+  let mark = "";
+  if (dots && commas) {
+    mark = s.lastIndexOf(".") > s.lastIndexOf(",") ? "." : ",";
+    if ((mark === "." ? dots : commas) > 1) return null;
+  } else if (dots + commas === 1) {
+    mark = dots ? "." : ",";
+    const [head, tail] = s.split(mark);
+    if (allowGrouping && /^\d{3}$/.test(tail)) {
+      // No currency with cents has thousandths, so 200.000 is 200,000 also where the point is the decimal mark.
+      if (/^[1-9]\d{0,2}$/.test(head) && (mark !== decimal || (digits < 3 && times === 1))) mark = "";
+      // 1234,567 in a format with a decimal point: a thousand and a bit, or more than a million?
+      else if (mark !== decimal && digits < 3 && /^[1-9]\d{3,}$/.test(head)) return null;
+    } else if (allowGrouping && mark !== decimal && tail.length > 3) return null; // 1,2345 is neither 12,345 nor an amount with cents
   }
-  const value = Number(s) * times;
+  const at = mark ? s.lastIndexOf(mark) : s.length;
+  const tail = s.slice(at + 1);
+  const groups = s.slice(0, at).split(/[., ]/);
+  if (tail.includes(" ")) return null;
+  if (groups.length > 1) {
+    const [first, ...others] = groups;
+    const last = others.pop() as string;
+    const inThrees = first.length > 0 && first.length < 4 && others.every((group) => group.length === 3);
+    const inTwos = first.length > 0 && first.length < 3 && others.length > 0 && others.every((group) => group.length === 2);
+    if (!allowGrouping || (!inThrees && !inTwos) || last.length > 3) return null;
+    if (last.length < 3) return mark ? null : "unfinished";
+  }
+  const value = Number(`${groups.join("")}.${tail}`) * times;
   if (!Number.isFinite(value)) return null;
   return negative ? -value : value;
+}
+
+/** The number, or null for anything that is none yet. */
+export function parseNumber(text: string, decimal: string, allowGrouping = true, digits = 2): number | null {
+  const found = readNumber(text, decimal, allowGrouping, digits);
+  return found === "unfinished" ? null : found;
 }
 
 export const FREQUENCY_LABELS: Record<Frequency, { label: string; noun: string; per: string }> = {

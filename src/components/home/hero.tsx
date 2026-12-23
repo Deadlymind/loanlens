@@ -52,7 +52,7 @@ export function Hero({ basics, onChange, fmt }: { basics: Basics; onChange: (pat
         day={day}
         onDay={setDay}
         saved={saved ? { months: saved.months, interest: fmt.moneyRounded(saved.interest) } : null}
-        finish={finishOf(resolved, (extra) => onChange({ extra }))}
+        finish={finishOf(resolved, "", ({ extraPeriod = 0 }) => onChange({ extra: extraPeriod }))}
       />
       <div className="hero-ground">
         <div className="hero-extra">

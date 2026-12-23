@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classicOpen, classicSaved, copyLoan, type Desk, deleteSaved, editLoan, isSample, linkTo, openLink, openSaved, putOn, readLink, removeLoan, sampleDesk, sampleLoan, sanitizeDesk, saveLoan, takeOver, textOfOpen, textOfSaved, wayTo, withoutLink } from "./desk";
+import { classicOpen, classicSaved, copyLoan, type Desk, deleteSaved, editLoan, freeName, isSample, linkTo, openLink, openSaved, putOn, readLink, removeLoan, sampleDesk, sampleLoan, sanitizeDesk, saveLoan, takeOver, textOfOpen, textOfSaved, wayTo, withoutLink } from "./desk";
 import { defaultScenario, resolve, type Scenario } from "./loan/scenario";
 
 /** Exactly what the classic design writes into localStorage, taken from its own code. */
@@ -157,6 +157,14 @@ describe("loans on the desk", () => {
     expect(beside.loans.map((loan) => loan.name)).toEqual(["Mine", "House"]);
     expect(beside.active).toBe(1);
     expect(deleteSaved(second, second.saved[0].id).saved).toHaveLength(0);
+  });
+
+  it("finds a name that no saved loan has", () => {
+    const now = "2027-02-03T04:05:06.000Z";
+    const one = saveLoan(sampleDesk(), "Loan A", now);
+    expect(freeName("Loan B", one.saved)).toBe("Loan B");
+    expect(freeName("Loan A", one.saved)).toBe("Loan A (2)");
+    expect(freeName("Loan A", saveLoan(one, "Loan A (2)", now).saved)).toBe("Loan A (3)");
   });
 
   it("takes an example with other figures for somebody's work", () => {

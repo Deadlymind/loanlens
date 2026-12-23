@@ -4,6 +4,8 @@ import { plural, t } from "@/i18n";
 import { LETTERS, type Plans } from "@/lib/desk";
 import { extraToFinishBy, whatPays } from "@/lib/loan/aim";
 import { addMonths, PERIODS_PER_YEAR } from "@/lib/loan/dates";
+import type { ScheduleRow } from "@/lib/loan/engine";
+import { newExtra, specWith } from "@/lib/loan/extra";
 import { describePeriods, type Formatter } from "@/lib/loan/format";
 import { fromMinor, toMinor } from "@/lib/loan/money";
 import { type Refinance, refinance } from "@/lib/loan/refinance";
@@ -37,25 +39,46 @@ function Offer({ children, action, onTake }: { children: ReactNode; action?: str
 
 /* ---------- Pay extra ---------- */
 
-/** Free of it five years earlier, or in half the time of a short loan. */
-const earlier = (resolved: Resolved): string => {
-  const { schedule, scenario } = resolved;
-  const months = Math.round((schedule.rows.length * 12) / PERIODS_PER_YEAR[scenario.frequency]);
+/** Free of it five years earlier, or in half the time that is left of a short loan. */
+const earlier = ({ schedule, scenario }: Resolved, from: string): string => {
+  const left = schedule.rows.filter((row) => row.date >= from).length;
+  const months = Math.round((left * 12) / PERIODS_PER_YEAR[scenario.frequency]);
   return addMonths(schedule.rows[schedule.rows.length - 1].date, -Math.max(1, Math.min(60, Math.round(months / 2))));
 };
 
-export function PayExtra({ state, resolved, fmt }: ToolProps) {
-  const { desk, loan, plan, edit, undoable } = state;
-  const { spec, summary, schedule, base } = resolved;
-  const by = desk.plans.by || earlier(resolved);
-  const aim = useMemo(() => extraToFinishBy({ ...spec, extraPerPeriod: 0 }, by), [spec, by]);
-  const regular = base.rows[0].payment;
-  // A tenth more than now, as a round number, until somebody says what they can pay.
+/** The largest regular payment of these. The last one of a loan is whatever is left, and does not count. */
+const highest = (rows: readonly ScheduleRow[]): number => (rows.length > 1 ? rows.slice(0, -1) : rows).reduce((most, row) => Math.max(most, row.payment), 0);
+
+export function PayExtra({ state, resolved, next, fmt }: ToolProps & { next: string }) {
+  const { desk, plan, edit, undoable } = state;
+  const { scenario, summary, schedule, base } = resolved;
+  // Everything here asks for another extra. On a running loan it can only begin with the next payment.
+  const spec = useMemo(() => specWith(resolved, newExtra(scenario, 0, next)), [resolved, scenario, next]);
+  const from = spec.extraFrom && spec.extraFrom > base.rows[0].date ? spec.extraFrom : "";
+  const by = desk.plans.by || earlier(resolved, from);
+  const aim = useMemo(() => extraToFinishBy(spec, by), [spec, by]);
+  const coming = useMemo(() => base.rows.filter((row) => row.date >= from), [base, from]);
+  // What somebody can pay has to be enough for every regular payment still to come.
+  const regular = highest(coming.length ? coming : base.rows);
+  const grows = coming.length > 0 && regular > coming[0].payment;
+  // A tenth more than that, as a round number, until somebody says what they can pay.
   const pay = desk.plans.pay ?? fromMinor(Math.ceil((regular * 1.1) / 10 ** (fmt.digits + 1)) * 10 ** (fmt.digits + 1), fmt.digits);
-  const can = useMemo(() => whatPays({ ...spec, extraPerPeriod: 0 }, toMinor(pay, fmt.digits), regular, MAX_TERM_YEARS * PERIODS_PER_YEAR[spec.frequency]), [spec, pay, regular, fmt.digits]);
-  const time = (count: number) => describePeriods(count, loan.frequency);
+  const can = useMemo(() => whatPays(spec, toMinor(pay, fmt.digits), regular, MAX_TERM_YEARS * PERIODS_PER_YEAR[spec.frequency]), [spec, pay, regular, fmt.digits]);
+  const time = (count: number) => describePeriods(count, scenario.frequency);
   const less = (interest: number) => base.totals.interest - interest;
   const last = schedule.rows[schedule.rows.length - 1].date;
+  /** Takes the extra over, unless it is the one the loan has already. */
+  const take = (extra: number) => {
+    const patch = newExtra(scenario, fromMinor(extra, fmt.digits), next);
+    if (!("extraFrom" in patch) && toMinor(scenario.extraPeriod, fmt.digits) === extra) return {};
+    return {
+      action: t("Pay this extra"),
+      onTake: () => {
+        edit(patch, "take");
+        undoable(t("The extra payment is in the loan"));
+      },
+    };
+  };
 
   return (
     <div className="aims">
@@ -69,16 +92,10 @@ export function PayExtra({ state, resolved, fmt }: ToolProps) {
               {t("That is too soon. The first day that can be reached is {date}, by paying off everything at once.", { date: fmt.date(aim.earliest) })}
             </Offer>
           ) : aim.extra === 0 ? (
-            <Offer>{summary.saved && loan.extraPeriod > 0 ? t("That needs no regular extra: without it the loan ends on {date}.", { date: fmt.date(aim.schedule.rows[aim.schedule.rows.length - 1].date) }) : t("The loan is over by then anyway, on {date}.", { date: fmt.date(last) })}</Offer>
+            <Offer>{summary.saved && scenario.extraPeriod > 0 ? t("That needs no regular extra: without it the loan ends on {date}.", { date: fmt.date(aim.schedule.rows[aim.schedule.rows.length - 1].date) }) : t("The loan is over by then anyway, on {date}.", { date: fmt.date(last) })}</Offer>
           ) : (
-            <Offer
-              action={toMinor(loan.extraPeriod, fmt.digits) === aim.extra ? undefined : t("Pay this extra")}
-              onTake={() => {
-                edit({ extraPeriod: fromMinor(aim.extra, fmt.digits) }, "take");
-                undoable(t("The extra payment is in the loan"));
-              }}
-            >
-              <Rich text={t("That takes {amount} extra with each payment.")} parts={{ amount: <b>{fmt.money(aim.extra)}</b> }} />{" "}
+            <Offer {...take(aim.extra)}>
+              <Rich text={from ? t("That takes {amount} extra with each payment from {start} on.") : t("That takes {amount} extra with each payment.")} parts={{ amount: <b>{fmt.money(aim.extra)}</b>, start: from ? fmt.date(from) : "" }} />{" "}
               {t("The last payment is then on {date}, and there is {interest} less interest than without extras.", { date: fmt.date(aim.schedule.rows[aim.schedule.rows.length - 1].date), interest: fmt.money(less(aim.schedule.totals.interest)) })}
             </Offer>
           )}
@@ -90,26 +107,27 @@ export function PayExtra({ state, resolved, fmt }: ToolProps) {
             text={t("I can pay {amount} {often}.")}
             parts={{
               amount: <NumberInText label={t("What I can pay")} value={pay} onChange={(value) => plan({ pay: value })} fmt={fmt} kind="money" min={fromMinor(1, fmt.digits)} />,
-              often: often().find((one) => one.value === loan.frequency)?.label,
+              often: often().find((one) => one.value === scenario.frequency)?.label,
             }}
           />
         </p>
         <ul className="offers">
           {can.schedule && can.extra > 0 ? (
-            <Offer
-              action={toMinor(loan.extraPeriod, fmt.digits) === can.extra ? undefined : t("Pay this extra")}
-              onTake={() => {
-                edit({ extraPeriod: fromMinor(can.extra, fmt.digits) }, "take");
-                undoable(t("The extra payment is in the loan"));
-              }}
-            >
+            <Offer {...take(can.extra)}>
+              {grows ? `${t("The payment of this loan goes up to {payment}.", { payment: fmt.money(regular) })} ` : null}
               <Rich
-                text={t("On this loan {extra} of it is extra: done in {end}, with {saved} less interest than without extras.")}
-                parts={{ extra: <b>{fmt.money(can.extra)}</b>, end: <b>{fmt.month(can.schedule.rows[can.schedule.rows.length - 1].date)}</b>, saved: fmt.money(less(can.schedule.totals.interest)) }}
+                text={from ? t("From {start} on {extra} of it is extra: done in {end}, with {saved} less interest than without extras.") : t("On this loan {extra} of it is extra: done in {end}, with {saved} less interest than without extras.")}
+                parts={{ start: from ? fmt.date(from) : "", extra: <b>{fmt.money(can.extra)}</b>, end: <b>{fmt.month(can.schedule.rows[can.schedule.rows.length - 1].date)}</b>, saved: fmt.money(less(can.schedule.totals.interest)) }}
               />
             </Offer>
           ) : (
-            <Offer>{can.extra === 0 ? t("That is exactly the payment of this loan. Nothing is left for an extra.") : t("The payment of this loan is {payment}, so nothing is left for an extra.", { payment: fmt.money(regular) })}</Offer>
+            <Offer>
+              {can.extra === 0
+                ? t("That is exactly the payment of this loan. Nothing is left for an extra.")
+                : grows
+                  ? t("The payment of this loan goes up to {payment}, so nothing is left for an extra.", { payment: fmt.money(regular) })
+                  : t("The payment of this loan is {payment}, so nothing is left for an extra.", { payment: fmt.money(regular) })}
+            </Offer>
           )}
           {can.periods === null ? (
             <Offer>{t("As the regular payment it never repays this loan: it does not cover the interest.")}</Offer>
@@ -156,12 +174,19 @@ export const risesOf = (plans: Plans, resolved: Resolved, today: string): Rise[]
 
 export function Rates({ state, resolved, rises, today, fmt }: ToolProps & { rises: readonly Rise[]; today: string }) {
   const { desk, plan } = state;
-  const { schedule, spec } = resolved;
+  const { schedule, spec, summary } = resolved;
   const from = riseDay(desk.plans, resolved, today);
   const last = (one: Rise["schedule"]) => one.rows[one.rows.length - 1].date;
   const now = rises.length ? rises[0].payment - rises[0].more : 0;
   // The lowest rate at which the kept payment is too small. The interest has to be paid all the same.
   const short = desk.plans.riseKeeps === "payment" ? rises.findLast((one) => one.payment > now) : undefined;
+  const names = [t("Payment"), t("More each time"), t("Last payment"), t("More interest")];
+  const cells = (texts: readonly string[]) =>
+    texts.map((text, index) => (
+      <td key={names[index]} role="cell" data-name={names[index]}>
+        {text}
+      </td>
+    ));
   return (
     <div className="rates">
       <p className="sentence">
@@ -175,7 +200,7 @@ export function Rates({ state, resolved, rises, today, fmt }: ToolProps & { rise
                 value={desk.plans.riseKeeps}
                 onChange={(riseKeeps) => plan({ riseKeeps })}
                 options={[
-                  { value: "end", label: t("the end") },
+                  { value: "end", label: t("the planned end") },
                   { value: "payment", label: t("the payment") },
                 ]}
               />
@@ -184,38 +209,40 @@ export function Rates({ state, resolved, rises, today, fmt }: ToolProps & { rise
         />
       </p>
       {rises.length ? (
-        <div className="wide-table" role="region" tabIndex={0} aria-label={t("What a higher rate from {date} on would mean", { date: fmt.month(from) })}>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">{t("Rate")}</th>
-                <th scope="col">{t("Payment")}</th>
-                <th scope="col">{t("More each time")}</th>
-                <th scope="col">{t("Last payment")}</th>
-                <th scope="col">{t("More interest")}</th>
+        <div className="wide-table in-blocks" role="region" tabIndex={0} aria-label={t("What a higher rate from {date} on would mean", { date: fmt.month(from) })}>
+          <table role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">
+                  {t("Interest rate")}
+                </th>
+                {names.map((name) => (
+                  <th key={name} role="columnheader" scope="col">
+                    {name}
+                  </th>
+                ))}
               </tr>
             </thead>
-            <tbody>
-              <tr>
-                <th scope="row">
+            <tbody role="rowgroup">
+              <tr role="row">
+                <th role="rowheader" scope="row">
                   <span className="swatch is-repaid-part" aria-hidden="true" />
                   {t("{rate} as now", { rate: fmt.percent(rateOn(spec, from)) })}
                 </th>
-                <td>{fmt.money(now)}</td>
-                <td />
-                <td>{fmt.monthYear(last(schedule))}</td>
-                <td />
+                {cells([fmt.money(now), "", fmt.monthYear(last(schedule)), ""])}
               </tr>
               {[...rises].reverse().map((one) => (
-                <tr key={one.points}>
-                  <th scope="row">
+                <tr key={one.points} role="row">
+                  <th role="rowheader" scope="row">
                     <span className={`swatch rise-${one.points}`} aria-hidden="true" />
                     {fmt.percent(one.rate)} <small>{plural(one.points, "+{count} point", "+{count} points")}</small>
                   </th>
-                  <td>{fmt.money(one.payment)}</td>
-                  <td>{one.more === 0 ? t("Nothing") : fmt.money(one.more)}</td>
-                  <td>{one.schedule.neverEnds ? t("Never") : fmt.monthYear(last(one.schedule))}</td>
-                  <td>{one.schedule.neverEnds ? t("Without end") : fmt.money(one.moreInterest)}</td>
+                  {cells([
+                    fmt.money(one.payment),
+                    one.more === 0 ? t("Nothing") : fmt.money(one.more),
+                    one.schedule.neverEnds ? t("Never") : fmt.monthYear(last(one.schedule)),
+                    one.schedule.neverEnds ? t("Without end") : fmt.money(one.moreInterest),
+                  ])}
                 </tr>
               ))}
             </tbody>
@@ -225,6 +252,7 @@ export function Rates({ state, resolved, rises, today, fmt }: ToolProps & { rise
         <p>{t("The loan is over by then, so a new rate finds nothing to work on.")}</p>
       )}
       {short ? <p>{t("At {rate} or more, {payment} does not cover the interest. The interest itself then counts as the payment.", { rate: fmt.percent(short.rate), payment: fmt.money(now) })}</p> : null}
+      {summary.saved ? <p>{t("Your extra payments go on as they are. That is why the loan ends before its planned end.")}</p> : null}
       <p className="aside">{t("This is tried out only. To make it part of the loan, add a rate change to it.")}</p>
     </div>
   );
@@ -271,6 +299,8 @@ function loanOfSwap(found: Refinance, resolved: Resolved, plans: Plans, slot: nu
     termYears: Math.floor(months / 12),
     termMonths: months % 12,
     startDate: found.date,
+    // The extras go on. The one of the day of the switch counts from the first payment of the new loan.
+    ...(scenario.extraFrom > found.date ? { extraEarlier: scenario.extraEarlier.map((one) => ({ ...one, id: newId() })) } : { extraFrom: "", extraEarlier: [] }),
     type: "standard",
     lumps: scenario.lumps.filter((lump) => lump.date > found.date).map((lump) => ({ ...lump, id: newId() })),
     rateChanges: [],
@@ -294,7 +324,7 @@ export function Refinancing({ state, resolved, found, today, fmt }: ToolProps & 
         value={years === null ? "same" : "own"}
         onChange={(how) => plan({ swapYears: how === "same" ? null : count })}
         options={[
-          { value: "same", label: t("as long as the old one") },
+          { value: "same", label: t("to the planned end") },
           { value: "own", label: t("for its own time") },
         ]}
       />
@@ -342,7 +372,7 @@ export function Refinancing({ state, resolved, found, today, fmt }: ToolProps & 
             {found.pays === null
               ? t("The switch never pays for itself.")
               : found.pays.count === 0
-                ? t("The switch costs nothing and is ahead from the first payment.")
+                ? t("Without any costs the new loan is ahead from the first payment on.")
                 : t("The switch has paid for itself after {time}, on {date}.", { time: describePeriods(found.pays.count, resolved.scenario.frequency), date: fmt.date(found.pays.date) })}{" "}
             {found.until ? t("From {date} on it is behind again, because it runs longer.", { date: fmt.month(found.until.date) }) : null}
           </p>

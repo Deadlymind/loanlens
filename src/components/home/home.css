@@ -81,10 +81,16 @@
   font-weight: 640;
   line-height: 1.25;
 }
+/* As wide as their names at least: no word is torn. */
 .hero-loan {
   display: grid;
-  grid-template-columns: 1.35fr 1fr 0.8fr;
+  grid-template-columns: minmax(min-content, 1.35fr) minmax(min-content, 1fr) minmax(min-content, 0.8fr);
   gap: 12px;
+}
+.hero-loan .name,
+.bar h3 {
+  hyphens: manual;
+  overflow-wrap: normal;
 }
 .hero .wrong {
   inset-block: auto calc(100% + 6px);
@@ -161,8 +167,8 @@
 .bars {
   display: grid;
   align-items: start;
-  grid-template-columns: 1fr 1.4fr 1fr;
-  gap: clamp(12px, 2.4vw, 36px);
+  grid-template-columns: minmax(min-content, 1fr) minmax(min-content, 1.4fr) minmax(min-content, 1fr);
+  gap: clamp(10px, 2.4vw, 36px);
   padding-inline-end: var(--gutter);
 }
 .bar-rock {
@@ -665,6 +671,37 @@
   }
 }
 @media (max-width: 480px) {
+  /* The name of a line stands above its figures, which then have the whole width. */
+  :is(.two, .rising) :is(table, thead, tbody) {
+    display: block;
+  }
+  :is(.two, .rising) tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(min-content, 1fr));
+    gap: 2px 10px;
+    padding-block: 9px;
+    border-block-end: 1px solid var(--rule, var(--far));
+  }
+  :is(.two, .rising) :is(th, td) {
+    padding: 0;
+    border: 0;
+    hyphens: manual;
+    overflow-wrap: normal;
+    text-align: start;
+  }
+  :is(.two, .rising) tbody th {
+    grid-column: 1 / -1;
+  }
+  :is(.two, .rising) thead tr > :first-child {
+    display: none;
+  }
+  .two tbody th {
+    color: var(--ink-2);
+  }
+  .rising small {
+    display: inline;
+    margin-inline-start: 6px;
+  }
   /* Four figures fit beside the date, five do not: what was repaid is in the sum above. */
   .cents :is(th, td):nth-child(4) {
     display: none;

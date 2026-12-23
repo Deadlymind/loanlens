@@ -69,22 +69,28 @@ export function Two({ basics, fmt }: { basics: Basics; fmt: Formatter }) {
           {more === 0 ? t("The first payment is the same.") : more > 0 ? t("The first payment is {amount} higher.", { amount: fmt.money(more) }) : t("The first payment is {amount} lower.", { amount: fmt.money(-more) })}{" "}
           {less === 0 ? t("The interest is the same.") : less > 0 ? t("The interest is {amount} lower in all.", { amount: fmt.money(less) }) : t("The interest is {amount} higher in all.", { amount: fmt.money(-less) })}
         </p>
-        <table>
-          <thead>
-            <tr>
-              <td />
-              <th scope="col">{names[0]}</th>
-              <th scope="col">{names[1]}</th>
-              <th scope="col">{t("Difference")}</th>
+        <table role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <td role="cell" />
+              {[...names, t("Difference")].map((name, index) => (
+                <th key={index} role="columnheader" scope="col">
+                  {name}
+                </th>
+              ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {rows.map((row) => (
-              <tr key={row.name}>
-                <th scope="row">{row.name}</th>
-                <td>{row.values[0]}</td>
-                <td>{row.values[1]}</td>
-                <td>{row.difference}</td>
+              <tr key={row.name} role="row">
+                <th role="rowheader" scope="row">
+                  {row.name}
+                </th>
+                {[...row.values, row.difference].map((value, index) => (
+                  <td key={index} role="cell">
+                    {value}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>

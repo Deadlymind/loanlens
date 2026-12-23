@@ -4,6 +4,7 @@ import { type KeyboardEvent, useDeferredValue, useMemo, useRef, useState } from 
 import { rtl, t } from "@/i18n";
 import { type Draft, useCommands } from "@/kit";
 import { copyLoan, type Tool } from "@/lib/desk";
+import { nextPayment } from "@/lib/loan/extra";
 import { MAX_SCENARIOS, resolve, type Resolved, type Scenario, type Unresolved } from "@/lib/loan/scenario";
 import { useLocale } from "@/use-locale";
 import { useFormat } from "../use-format";
@@ -77,6 +78,7 @@ export function Workspace() {
   if (result.ok && result !== last) setLast(result);
   const shown = result.ok ? result : last?.scenario.id === loan.id ? last : null;
   const error = result.ok ? "" : result.error;
+  const upcoming = useMemo(() => (shown ? nextPayment(shown.base.rows, today) : ""), [shown, today]);
 
   // The mountain follows the hand at once, the tables a moment later.
   const calm = useDeferredValue(shown);
@@ -119,18 +121,19 @@ export function Workspace() {
     ...all.map((one, index) => ({ id: `tool-${one.id}`, title: one.title, group: t("Tools"), keys: String(index + 1), run: () => go(one.id) })),
   ]);
 
-  const onExtra = (extraPeriod: number) => edit({ extraPeriod }, "flag");
   return (
     <div className="desk" ref={root} data-place={tool === "loan" ? "loan" : "tool"} data-many={desk.loans.length > 1 ? "" : undefined}>
       <h1 className="sr-only">Loan and mortgage calculator</h1>
       <div className="desk-top">
-        <Tabs state={state} />
-        <Actions state={state} resolved={result.ok ? result : null} onSaved={() => setOpen("saved")} onShare={() => setOpen("share")} onCalendar={() => setOpen("dates")} />
+        <div className="desk-bar">
+          <Tabs state={state} />
+          <Actions state={state} resolved={result.ok ? result : null} onSaved={() => setOpen("saved")} onShare={() => setOpen("share")} onCalendar={() => setOpen("dates")} />
+        </div>
         <div className="view" data-old={error ? "" : undefined}>
           {shown ? (
             <>
               <Answer resolved={shown} error={error} fmt={fmt} />
-              <View tool={panel} resolved={shown} error={error} others={others} rises={rises} swap={swap} day={day} onDay={setDay} onExtra={onExtra} fmt={fmt} />
+              <View tool={panel} resolved={shown} error={error} others={others} rises={rises} swap={swap} day={day} onDay={setDay} next={upcoming} onExtra={(extra) => edit(extra, "flag")} fmt={fmt} />
             </>
           ) : (
             <p className="answer-more is-stuck" role="alert">
@@ -140,7 +143,7 @@ export function Workspace() {
         </div>
       </div>
       <div className="form-pane">
-        <Form state={state} result={result} shown={shown} fmt={fmt} />
+        <Form state={state} result={result} shown={shown} next={upcoming} fmt={fmt} />
         <Status draft={draft} />
       </div>
       <div className="tool">
@@ -156,7 +159,7 @@ export function Workspace() {
             <>
               {panel === "figures" ? <Figures resolved={calm} front={front} day={day} onDay={setDay} fmt={fmt} /> : null}
               {panel === "schedule" ? <Schedule resolved={calm} front={front} day={day} onDay={setDay} by={by} setBy={setBy} fmt={fmt} /> : null}
-              {panel === "extra" ? <PayExtra state={state} resolved={calm} fmt={fmt} /> : null}
+              {panel === "extra" ? <PayExtra state={state} resolved={calm} next={upcoming} fmt={fmt} /> : null}
               {panel === "rates" ? <Rates state={state} resolved={calm} rises={rises} today={today} fmt={fmt} /> : null}
               {panel === "swap" ? <Refinancing state={state} resolved={calm} found={swap} today={today} fmt={fmt} /> : null}
               {panel === "counts" ? <WhatCounts state={state} resolved={calm} fmt={fmt} /> : null}

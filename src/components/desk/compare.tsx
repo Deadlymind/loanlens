@@ -1,5 +1,6 @@
 "use client";
 import { Plus } from "lucide-react";
+import type { CSSProperties } from "react";
 import { t } from "@/i18n";
 import { copyLoan, editLoan, removeLoan } from "@/lib/desk";
 import { describePeriods, type Formatter } from "@/lib/loan/format";
@@ -19,7 +20,7 @@ const lines = (fmt: Formatter): Line[] => [
   { name: t("Loan amount"), show: (one) => fmt.money(one.summary.loanAmount), value: (one) => one.summary.loanAmount, unit: "money" },
   { name: t("Interest rate"), show: (one) => fmt.percent(one.summary.rate), value: (one) => one.summary.rate, unit: "percent" },
   { name: t("Term"), show: (one) => describePeriods(one.summary.scheduledPeriods, one.scenario.frequency) },
-  { name: t("Payment"), show: (one) => each(fmt.money(one.summary.payment), one.scenario.frequency), value: (one) => one.summary.payment, unit: "money" },
+  { name: t("Payment"), show: (one) => each(fmt.money(one.summary.payment), one), value: (one) => one.summary.payment, unit: "money" },
   { name: t("With fees, charges and extras"), show: (one) => fmt.money(one.summary.outlayPerPeriod + one.schedule.rows[0].extra), value: (one) => one.summary.outlayPerPeriod + one.schedule.rows[0].extra, unit: "money" },
   { name: t("Last payment"), show: (one) => fmt.date(one.summary.payoffDate) },
   { name: t("Interest"), show: (one) => fmt.money(one.summary.totalInterest), value: (one) => one.summary.totalInterest, unit: "money" },
@@ -36,7 +37,7 @@ function variants(loan: Scenario, resolved: Resolved | null, fmt: Formatter): { 
   const rate = resolved?.summary.rate ?? loan.rate;
   if (loan.solve !== "rate" && rate >= 1) found.push({ label: t("At {rate}", { rate: fmt.percent(Math.round((rate - 1) * 1000) / 1000) }), patch: { rate: Math.round((rate - 1) * 1000) / 1000 } });
   if (loan.type === "standard") found.push({ label: t("With equal repayments"), patch: { type: "fixedPrincipal" } });
-  if (loan.extraPeriod > 0) found.push({ label: t("Without the extra"), patch: { extraPeriod: 0 } });
+  if (loan.extraPeriod > 0) found.push({ label: t("Without the extra"), patch: { extraPeriod: 0, extraFrom: "", extraEarlier: [] } });
   return found.slice(0, 4);
 }
 
@@ -54,7 +55,7 @@ export function Compare({ state, results, resolved, fmt }: { state: DeskState; r
     const [mine, theirs] = [line.value(one), line.value(first)];
     if (mine === null || theirs === null) return null;
     const gap = mine - theirs;
-    if (Math.abs(gap) < 0.0005) return <small>{t("the same")}</small>;
+    if (Math.abs(gap) < 0.0005) return null;
     return (
       <small>
         {gap > 0 ? "+" : "−"}
@@ -66,12 +67,12 @@ export function Compare({ state, results, resolved, fmt }: { state: DeskState; r
     <div className="compare">
       {desk.loans.length > 1 ? (
         <div className="wide-table" role="region" tabIndex={0} aria-label={t("The loans side by side")}>
-          <table>
-            <thead>
-              <tr>
-                <td />
+          <table role="table" style={{ "--loans": desk.loans.length } as CSSProperties}>
+            <thead role="rowgroup">
+              <tr role="row">
+                <td role="cell" />
                 {desk.loans.map((loan, index) => (
-                  <th key={loan.id} scope="col">
+                  <th key={loan.id} role="columnheader" scope="col">
                     <button type="button" className="linklike" aria-pressed={index === desk.active} data-user-content={loan.name ? "" : undefined} onClick={() => show(index)}>
                       {nameOf(loan)}
                     </button>
@@ -79,24 +80,26 @@ export function Compare({ state, results, resolved, fmt }: { state: DeskState; r
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {lines(fmt).map((line) => (
-                <tr key={line.name}>
-                  <th scope="row">{line.name}</th>
+                <tr key={line.name} role="row">
+                  <th role="rowheader" scope="row">
+                    {line.name}
+                  </th>
                   {results.map((one, index) => (
-                    <td key={desk.loans[index].id} data-front={index === desk.active ? "" : undefined}>
+                    <td key={desk.loans[index].id} role="cell" data-front={index === desk.active ? "" : undefined}>
                       {one.ok ? line.show(one) : t("Does not work out")}
                       {difference(line, one)}
                     </td>
                   ))}
                 </tr>
               ))}
-              <tr>
-                <th scope="row" className="sr-only">
-                  {t("Remove")}
+              <tr role="row">
+                <th role="rowheader" scope="row">
+                  <span className="sr-only">{t("Remove")}</span>
                 </th>
                 {desk.loans.map((loan, index) => (
-                  <td key={loan.id} data-front={index === desk.active ? "" : undefined}>
+                  <td key={loan.id} role="cell" data-front={index === desk.active ? "" : undefined}>
                     <button
                       type="button"
                       className="linklike"

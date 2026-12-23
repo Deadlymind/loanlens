@@ -10,7 +10,7 @@ const loan = (change: Partial<Scenario> = {}) => {
 /** Moves the flag and gives back the loan with the extra payment that this asks for. */
 const moved = (start: ReturnType<typeof loan>, move: (flag: ReturnType<typeof finishOf>) => void) => {
   let extra = -1;
-  move(finishOf(start, (value) => (extra = value)));
+  move(finishOf(start, "", ({ extraPeriod = -1 }) => (extra = extraPeriod)));
   return { extra, end: extra < 0 ? null : loan({ ...start.scenario, extraPeriod: extra }).summary.payoffDate };
 };
 
@@ -24,7 +24,7 @@ describe("the flag at the end", () => {
 
   it("goes one payment earlier and later", () => {
     const start = loan({ extraPeriod: 200 });
-    const flag = finishOf(start, () => undefined);
+    const flag = finishOf(start, "", () => undefined);
     expect([flag.count, flag.most]).toEqual([252, 360]);
     expect(moved(start, (one) => one.onStep(-1)).end).toBe("2047-12-01");
     expect(moved(start, (one) => one.onStep(1)).end).toBe("2048-02-01");

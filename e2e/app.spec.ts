@@ -8,6 +8,22 @@ import { overflow, settle, shoot, sizes, watch } from "./site";
 const calculator = "/calculator/";
 const phone = { viewport: sizes.phone, hasTouch: true, isMobile: true };
 
+// Every test runs on the same day, however late it is started: a loan that is running is worked out from today on.
+// Only the date is set back, the clock goes on.
+test.beforeEach(({ page }) =>
+  page.addInitScript((shift) => {
+    const Real = Date;
+    window.Date = class extends Real {
+      constructor(...when: [number]) {
+        super(...(when.length ? when : ([Real.now() + shift] as [number])));
+      }
+      static now() {
+        return Real.now() + shift;
+      }
+    } as DateConstructor;
+  }, Date.parse("2026-12-23T10:00:00Z") - Date.now()),
+);
+
 async function begin(page: Page, address = calculator): Promise<string[]> {
   const problems = watch(page);
   await page.goto(address);
@@ -81,7 +97,7 @@ test("each of the four questions finds its answer", async ({ page }) => {
   await expect(page.locator(".answer [role=alert]")).toBeVisible();
   await expect(page.locator(".view-land")).toBeVisible();
   await field(page, "Payment (principal and interest)").fill("1400");
-  await ask("Rate");
+  await ask("Rate %");
   await fill(page, "Payment (principal and interest)", "1199.10");
   await expect(answer(page)).toContainText("6% a year is the rate");
   expect(problems).toEqual([]);
@@ -99,6 +115,108 @@ test("what cannot be read is said, and never guessed", async ({ page }) => {
   await field(page, "Loan amount").pressSequentially("300,000.50");
   await expect(field(page, "Loan amount")).toHaveValue("300,000.50");
   await expect(answer(page)).toContainText("1,798.65");
+});
+
+test("half a number is waited for, and said when the field is left with it", async ({ page }) => {
+  await begin(page);
+  const amount = field(page, "Loan amount");
+  await amount.fill("250,0");
+  // Two more digits may follow. Nothing is said yet, and nothing is guessed.
+  await expect(page.locator(".wrong")).toHaveCount(0);
+  await expect(answer(page)).toContainText("1,199.10");
+  await amount.blur();
+  await expect(page.locator(".wrong")).toContainText("“250,0” is not a number. 200,000 still counts.");
+  await expect(amount).toHaveValue("250,0");
+  await amount.press("End");
+  await amount.pressSequentially("00");
+  await expect(page.locator(".wrong")).toHaveCount(0);
+  // 250,000 at 0.5 % a month over 360 months.
+  await expect(answer(page)).toContainText("1,498.88");
+  await field(page, "Annual interest rate").fill("4.1.2");
+  await expect(page.locator(".wrong")).toContainText("“4.1.2” is not a number. 6 still counts.");
+});
+
+test("on a loan that is being paid back an extra counts from the next payment", async ({ page }) => {
+  const problems = await begin(page);
+  await fill(page, "Extra with every payment", "0");
+  await fill(page, "Loan amount", "18500");
+  await fill(page, "Annual interest rate", "7.9");
+  await fill(page, "Term, years", "6");
+  await page.getByLabel("Start date").fill("2025-04-15");
+  await expect(answer(page)).toContainText("323.46 a month");
+  await tab(page, "Pay extra").click();
+  await page.getByLabel("Free of it by").fill("2029-04-15");
+  // Twenty payments are made. From the first one on 127.32 would do, but nobody can go back and pay it.
+  await expect(page.locator(".aims")).toContainText("That takes 233.69 extra with each payment from Jan 15, 2027 on.");
+  await expect(page.locator(".aims")).toContainText("1,220.11 less interest");
+  await page.getByRole("button", { name: "Pay this extra" }).first().click();
+  await expect(field(page, "Extra with every payment")).toHaveValue("233.69");
+  await expect(page.getByLabel("Day from which the extra is paid")).toHaveValue("2027-01-15");
+  await expect(answer(page)).toContainText("Done in April 2029 instead of April 2031, with 1,220 less interest.");
+  // It is in the loan already: the same button would change nothing.
+  await expect(page.getByRole("button", { name: "Pay this extra" })).toHaveCount(1);
+  // Another one begins with the next payment as well, also when it is typed.
+  await fill(page, "Extra with every payment", "0");
+  await fill(page, "Extra with every payment", "100");
+  await expect(page.getByLabel("Day from which the extra is paid")).toHaveValue("2027-01-15");
+  await tab(page, "Schedule").click();
+  await page.getByLabel("Go to year").selectOption("2026");
+  const row = (day: string) => page.locator(".schedule tbody tr", { hasText: day });
+  await expect(row("Dec 15, 2026")).toContainText("323.46");
+  await expect(row("Dec 15, 2026")).not.toContainText("100.00");
+  await expect(row("Jan 15, 2027")).toContainText("423.46");
+  expect(problems).toEqual([]);
+});
+
+/** Whether two things on the page cover a part of each other. */
+async function meet(one: Locator, other: Locator): Promise<boolean> {
+  const [a, b] = [await one.boundingBox(), await other.boundingBox()];
+  if (!a || !b) throw new Error("not on the page");
+  return a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1;
+}
+/** The names at the feet of the mountains, two by two, and whether each is on the screen. */
+async function namesStandFree(page: Page, count: number): Promise<void> {
+  const ends = page.locator(".view-land .end");
+  await expect(ends).toHaveCount(count);
+  const width = page.viewportSize()?.width ?? 0;
+  for (let one = 0; one < count; one++) {
+    const box = await ends.nth(one).boundingBox();
+    expect(box?.x, `name ${one} on the left`).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0), `name ${one} on the right`).toBeLessThanOrEqual(width);
+    for (let other = one + 1; other < count; other++) expect(await meet(ends.nth(one), ends.nth(other)), `names ${one} and ${other}`).toBe(false);
+  }
+}
+const longest = "The mill, the weir and both of the meadows down by the river";
+
+test("the names of several mountains never lie on one another", async ({ page }) => {
+  await begin(page);
+  await page.getByLabel("Name of this loan").fill(longest);
+  await tab(page, "Refinance").click();
+  await namesStandFree(page, 2);
+  await tab(page, "Compare").click();
+  for (const name of ["In 25 years", "At 5%"]) await page.getByRole("button", { name }).click();
+  await namesStandFree(page, 3);
+  // Every name is cut before its date is.
+  await expect(page.locator(".view-land .end span").first()).toBeVisible();
+  await slider(page, "Walk along the loan").press("Home");
+  for (const covered of [".answer", ".actions"]) expect(await meet(page.locator(".view-land .walker"), page.locator(covered)), covered).toBe(false);
+});
+
+test("a loan without a name of its own is saved under the one that is shown", async ({ page }) => {
+  await begin(page);
+  await page.getByRole("button", { name: "Start this loan afresh" }).click();
+  const save = async () => {
+    await page.getByRole("button", { name: "Saved loans", exact: true }).click();
+    const name = await page.getByLabel("Save the loan in front as").inputValue();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.locator(".saved li").first()).toContainText(name);
+    await page.getByRole("button", { name: "Close" }).first().click();
+    return name;
+  };
+  expect(await save()).toBe("Loan A");
+  await page.getByRole("button", { name: "Start this loan afresh" }).click();
+  // The other loan of that name is not replaced.
+  expect(await save()).toBe("Loan A (2)");
 });
 
 test("the way down can be walked and the flag be moved with the keyboard alone", async ({ page }) => {
@@ -383,6 +501,51 @@ test("cutting a link short says so and changes nothing", async ({ page }) => {
 
 test.describe("on a phone", () => {
   test.use(phone);
+
+  test("the tables show what was asked, and the walker leaves the answer alone", async ({ page }) => {
+    await begin(page);
+    await page.getByLabel("Name of this loan").fill(longest);
+    await slider(page, "Walk along the loan").press("Home");
+    expect(await meet(page.locator(".view-land .walker"), page.locator(".answer"))).toBe(false);
+    const fits = async (table: string) => expect(await page.locator(table).evaluate((box) => box.scrollWidth - box.clientWidth), table).toBeLessThanOrEqual(1);
+    await place(page, "What if").tap();
+    await expect(page.locator(".rates tbody tr").nth(1)).toContainText("7%");
+    await fits(".rates .wide-table");
+    await tab(page, "Refinance").tap();
+    await namesStandFree(page, 2);
+    await fits(".swap-out .wide-table");
+    await place(page, "Compare").tap();
+    await page.getByRole("button", { name: "In 25 years" }).tap();
+    await namesStandFree(page, 2);
+    await fits(".compare .wide-table");
+    await place(page, "Figures").tap();
+    await tab(page, "Schedule").tap();
+    // Year, what is still owed, interest and repaid stand side by side. The rest can be pushed in, and the year stays.
+    const table = page.locator(".schedule .scroller");
+    for (const name of ["Year", "Still owed", "Interest", "Repaid"]) await expect(table.getByRole("columnheader", { name, exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(table).toHaveAttribute("data-more", "");
+    await table.evaluate((box) => box.scrollTo({ left: box.scrollWidth }));
+    await expect(table.getByRole("columnheader", { name: "Interest so far" })).toBeInViewport({ ratio: 1 });
+    await expect(table.getByRole("columnheader", { name: "Year", exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(table).not.toHaveAttribute("data-more", "");
+    expect(await overflow(page)).toEqual([]);
+  });
+
+  for (const language of ["en", "de", "ru", "ar"])
+    test(`nothing is wider than the smallest phone, ${language}`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      for (const route of ["/", calculator]) {
+        await begin(page, `${route}?lang=${language}`);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), route).toBe(0);
+      }
+      const places = page.locator(".places button");
+      for (let one = 0; one < 5; one++) {
+        await places.nth(one).tap();
+        await page.waitForTimeout(150);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `place ${one}`).toBe(0);
+      }
+      if (language !== "ar") await shoot(page, `desk-tiny-${language}`);
+    });
 
   test("the loan is changed, tried out, saved and found again", async ({ page }) => {
     const problems = await begin(page);

@@ -38,27 +38,30 @@ export function Rising({ resolved, fmt }: { resolved: Resolved; fmt: Formatter }
         <p className="rising-when">
           <Rich text={t("Say it happens in {month}.")} parts={{ month: picker }} />
         </p>
-        <table>
+        <table role="table">
           <caption className="sr-only">{t("What a higher rate from {date} on would mean", { date: fmt.month(date) })}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t("Rate")}</th>
-              <th scope="col">{t("New payment")}</th>
-              <th scope="col">{t("More each month")}</th>
-              <th scope="col">{t("More interest")}</th>
+          <thead role="rowgroup">
+            <tr role="row">
+              {[t("Interest rate"), t("New payment"), t("More each month"), t("More interest")].map((name) => (
+                <th key={name} role="columnheader" scope="col">
+                  {name}
+                </th>
+              ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {[...rises].reverse().map((one) => (
-              <tr key={one.points}>
-                <th scope="row">
+              <tr key={one.points} role="row">
+                <th role="rowheader" scope="row">
                   <span className={`swatch rise-${one.points}`} aria-hidden="true" />
                   {fmt.percent(one.rate)}
                   <small>{plural(one.points, "+{count} point", "+{count} points")}</small>
                 </th>
-                <td>{fmt.money(one.payment)}</td>
-                <td>{fmt.money(one.more)}</td>
-                <td>{fmt.moneyRounded(one.moreInterest)}</td>
+                {[fmt.money(one.payment), fmt.money(one.more), fmt.moneyRounded(one.moreInterest)].map((value, index) => (
+                  <td key={index} role="cell">
+                    {value}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>

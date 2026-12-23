@@ -5,6 +5,7 @@ import { plural, t } from "@/i18n";
 import { sampleLoan } from "@/lib/desk";
 import { reach } from "@/lib/home";
 import { addMonths } from "@/lib/loan/dates";
+import { changedExtra } from "@/lib/loan/extra";
 import { COMPOUNDING_LABELS, CURRENCIES, type Formatter, LOCALES, TYPE_LABELS } from "@/lib/loan/format";
 import { fromMinor } from "@/lib/loan/money";
 import { defaultScenario, MAX_DATED, MAX_NAME, MAX_TERM_YEARS, newId, type Resolved, type Scenario, type SolveFor, type Unresolved } from "@/lib/loan/scenario";
@@ -74,18 +75,25 @@ function Sentence({ state, resolved, fmt }: { state: DeskState; resolved: Resolv
   );
 }
 
-function Extra({ state, resolved, fmt }: { state: DeskState; resolved: Resolved | null; fmt: Formatter }) {
+function Extra({ state, resolved, next, fmt }: { state: DeskState; resolved: Resolved | null; next: string; fmt: Formatter }) {
   const { loan, edit } = state;
   const { max, step } = reach(resolved ? fromMinor(resolved.base.rows[0].payment, fmt.digits) : 1000);
+  const change = (extraPeriod: number) => edit(changedExtra(loan, extraPeriod, next), "extra");
+  // With a new loan the extra counts from the first payment. Where payments were made already, or a day was set, it matters since when.
+  const first = resolved?.base.rows[0].date ?? "";
+  const since = loan.extraFrom > first ? loan.extraFrom : next ? first : "";
   return (
     <div className="extra-line">
-      <p className="sentence">
+      <p className="sentence is-short">
         <Rich
-          text={t("On top of each payment I pay {extra} extra.")}
-          parts={{ extra: <NumberInText label={t("Extra with every payment")} value={loan.extraPeriod} onChange={(extraPeriod) => edit({ extraPeriod })} fmt={fmt} kind="money" step={step} optional /> }}
+          text={since ? t("On top of each payment I pay {extra} extra, from {from} on.") : t("On top of each payment I pay {extra} extra.")}
+          parts={{
+            extra: <NumberInText label={t("Extra with every payment")} value={loan.extraPeriod} onChange={change} fmt={fmt} kind="money" step={step} optional />,
+            from: <DateInText label={t("Day from which the extra is paid")} value={since} onChange={(extraFrom) => edit({ extraFrom })} />,
+          }}
         />
       </p>
-      <Wedge label={t("Extra with every payment")} value={loan.extraPeriod} max={max} step={step} onChange={(extraPeriod) => edit({ extraPeriod })} says={fmt.field(loan.extraPeriod)} />
+      <Wedge label={t("Extra with every payment")} value={loan.extraPeriod} max={max} step={step} onChange={change} says={fmt.field(loan.extraPeriod)} />
     </div>
   );
 }
@@ -154,7 +162,9 @@ function Details({ state, resolved, fmt }: { state: DeskState; resolved: Resolve
   const amount = (value: number) => fmt.field(value);
   const later = (months: number) => addMonths(loan.startDate, months);
   const fees = [loan.upfrontFee, loan.periodFee, loan.taxYear, loan.insuranceYear, loan.otherMonth].filter((fee) => fee > 0).length;
-  const extras = (loan.extraAnnual > 0 ? 1 : 0) + loan.lumps.length + (loan.extraFrom ? 1 : 0);
+  // What was paid extra before counts only where the present extra begins later.
+  const begins = loan.extraFrom > (resolved?.base.rows[0].date ?? loan.startDate);
+  const extras = (loan.extraAnnual > 0 ? 1 : 0) + loan.lumps.length + (begins ? 1 + loan.extraEarlier.length : 0);
 
   /** The deposit keeps its worth when its unit changes. */
   const deposit = (downMode: Scenario["downMode"]) => {
@@ -276,6 +286,28 @@ function Details({ state, resolved, fmt }: { state: DeskState; resolved: Resolve
           <DateField label={t("Regular extras begin on")} value={loan.extraFrom} onChange={(extraFrom) => edit({ extraFrom })} optional describedBy="from-when" />
           <Aside id="from-when">{loan.extraFrom ? t("Clear the date to begin with the first payment.") : t("Without a date they begin with the first payment.")}</Aside>
         </div>
+        {begins ? (
+          <>
+            <h3>{t("Paid extra before that day")}</h3>
+            <Dated
+              items={loan.extraEarlier}
+              empty={t("Nothing. If you paid extra before, enter it here, with the day from which you paid it.")}
+              addLabel={t("Add an earlier extra")}
+              full={t("There is room for {count}.", { count: MAX_DATED })}
+              add={() => {
+                const last = loan.extraEarlier.at(-1);
+                edit({ extraEarlier: [...loan.extraEarlier, { id: newId(), date: last ? addMonths(last.date, 12) : loan.startDate, amount: last?.amount || loan.extraPeriod }] }, `earlier ${loan.extraEarlier.length}`);
+              }}
+              onRemove={(item) => {
+                edit({ extraEarlier: loan.extraEarlier.filter((one) => one.id !== item.id) }, `gone ${item.id}`);
+                undoable(t("Earlier extra removed"));
+              }}
+              onDate={(item, date) => edit({ extraEarlier: loan.extraEarlier.map((one) => (one.id === item.id ? { ...one, date } : one)) }, `date ${item.id}`)}
+            >
+              {(item) => <NumberField label={t("With each payment")} value={item.amount} onChange={(amount) => edit({ extraEarlier: loan.extraEarlier.map((one) => (one.id === item.id ? { ...one, amount } : one)) }, `sum ${item.id}`)} fmt={fmt} kind="money" optional />}
+            </Dated>
+          </>
+        ) : null}
         <h3>{t("One-off sums")}</h3>
         <Dated
           items={loan.lumps}
@@ -307,7 +339,7 @@ function Details({ state, resolved, fmt }: { state: DeskState; resolved: Resolve
 }
 
 /** The loan, said as a sentence. What most loans do not need is folded away behind it. */
-export function Form({ state, result, shown, fmt }: { state: DeskState; result: Resolved | Unresolved; shown: Resolved | null; fmt: Formatter }) {
+export function Form({ state, result, shown, next, fmt }: { state: DeskState; result: Resolved | Unresolved; shown: Resolved | null; next: string; fmt: Formatter }) {
   const { loan, edit, change, undoable } = state;
   const resolved = result.ok ? result : shown;
   return (
@@ -336,11 +368,11 @@ export function Form({ state, result, shown, fmt }: { state: DeskState; result: 
           { value: "payment", label: t("Payment") },
           { value: "amount", label: t("Amount") },
           { value: "term", label: t("Time") },
-          { value: "rate", label: t("Rate") },
+          { value: "rate", label: t("Rate %") },
         ]}
       />
       <Sentence state={state} resolved={resolved} fmt={fmt} />
-      <Extra state={state} resolved={resolved} fmt={fmt} />
+      <Extra state={state} resolved={resolved} next={next} fmt={fmt} />
       {result.ok
         ? result.notes.map((note, index) => (
             <p key={`${note.kind}${index}`} className="note">

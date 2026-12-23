@@ -69,7 +69,7 @@ export function scheduleXlsx(resolved: Resolved): Uint8Array {
 
   const factCell = ({ minor, rate, date, text }: Fact): Cell => (minor !== undefined ? money(minor) : rate !== undefined ? { value: rate, style: "rate" } : date !== undefined ? dateCell(date) : (text ?? ""));
   const note = (key: string): Cell => ({ value: translate(key), style: "note" });
-  const summary: Cell[][] = [[bold("LoanLens summary"), null], ...factsOf(resolved).map((fact) => [translate(fact.label), factCell(fact)]), [], [note(arithmetic)], [note(leftOut)]];
+  const summary: Cell[][] = [[bold("LoanLens summary"), null], ...factsOf(resolved).map((fact) => [fact.label, factCell(fact)]), [], [note(arithmetic)], [note(leftOut)]];
 
   const sheets: Sheet[] = [
     { name: translate("Schedule"), rows, widths: [8, 12, 8, 14, 14, 14, 14, 12, 13, 12, 14, 14, 16], frozenRows: 1 },

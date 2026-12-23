@@ -77,6 +77,8 @@ export interface LoanSpec {
   extraAnnualMonth: number;
   /** The regular and annual extras count from this day on. Left out: from the first payment. Lump sums have dates of their own. */
   extraFrom?: string;
+  /** Regular extras paid before that day. Each amount counts from its own day until the next one. The annual extra counts from the first of them. */
+  extraBefore?: readonly LumpSum[];
   lumpSums: LumpSum[];
   rateChanges: RateChange[];
   /** At a rate change the payment stays as it is and the end moves. Otherwise the end stays and the payment changes. */
@@ -186,6 +188,9 @@ export function buildSchedule(spec: LoanSpec): Schedule {
   const io = spec.type === "interestOnly" ? Math.min(Math.max(0, Math.round(spec.interestOnlyPeriods)), periods - 1) : 0;
   const changes = [...spec.rateChanges].sort((a, b) => a.date.localeCompare(b.date));
   const lumps = [...spec.lumpSums].filter((l) => l.amount > 0).sort((a, b) => a.date.localeCompare(b.date));
+  const { extraFrom = "" } = spec;
+  const before = (spec.extraBefore ?? []).filter((one) => one.date < extraFrom).sort((a, b) => a.date.localeCompare(b.date));
+  const annualFrom = before[0]?.date ?? extraFrom;
 
   const keeps = spec.keepPayment === true && spec.type !== "fixedPrincipal" && changes.length > 0;
   const end = keeps ? LONGEST_YEARS * PERIODS_PER_YEAR[spec.frequency] : periods;
@@ -244,15 +249,14 @@ export function buildSchedule(spec: LoanSpec): Schedule {
     // Final payment: clear whatever is left, whether that is a little more or less than usual.
     if (principal > balance || (keeps ? amortizing && principal > 0 && balance - principal <= level / 20 : k === periods)) principal = balance;
 
-    const extrasCount = !spec.extraFrom || date >= spec.extraFrom;
-    let wanted = extrasCount ? spec.extraPerPeriod : 0;
-    if (extrasCount && spec.extraAnnual > 0) {
+    let wanted = date >= extraFrom ? spec.extraPerPeriod : (before.findLast((one) => one.date <= date)?.amount ?? 0);
+    if (date >= annualFrom && spec.extraAnnual > 0) {
       // Paid once a year, on the first payment date in or after the chosen month. A quarterly loan may
       // have no payment in that month at all, and the extra must not be skipped for the whole year.
       const { year, month } = parts(date);
       const dueYear = month >= spec.extraAnnualMonth ? year : year - 1;
       const dueMonth = `${dueYear}-${String(spec.extraAnnualMonth).padStart(2, "0")}`;
-      const since = spec.extraFrom && spec.extraFrom > spec.startDate ? spec.extraFrom.slice(0, 7) : null;
+      const since = annualFrom > spec.startDate ? annualFrom.slice(0, 7) : null;
       if (dueYear !== annualPaidInYear && (month === spec.extraAnnualMonth || (dueMonth > spec.startDate.slice(0, 7) && (since === null || dueMonth >= since)))) {
         wanted += spec.extraAnnual;
         annualPaidInYear = dueYear;

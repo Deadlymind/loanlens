@@ -3,7 +3,7 @@ import { Copy, Search, Share2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { plural, t } from "@/i18n";
 import { copy } from "@/kit";
-import { deleteSaved, isSample, linkTo, MAX_SAVED, openSaved, type SavedLoan, saveLoan } from "@/lib/desk";
+import { deleteSaved, freeName, isSample, linkTo, MAX_SAVED, openSaved, type SavedLoan, saveLoan } from "@/lib/desk";
 import { addMonths } from "@/lib/loan/dates";
 import { upcoming } from "@/lib/loan/calendar";
 import { describeMonths, type Formatter, makeFormatter } from "@/lib/loan/format";
@@ -62,7 +62,8 @@ function SavedItem({ item, state, onClose, fmt }: { item: SavedLoan; state: Desk
 
 function Saved({ state, onClose, fmt }: { state: DeskState; onClose: () => void; fmt: Formatter }) {
   const { desk, loan, change, undoable } = state;
-  const [name, setName] = useState(() => (loan.name ? nameOf(loan) : ""));
+  // "Loan A" may be the name of another one by now. Only a name somebody gave is saved again under the same name.
+  const [name, setName] = useState(() => (loan.name ? nameOf(loan) : freeName(nameOf(loan), desk.saved)));
   const [search, setSearch] = useState("");
   const called = name.trim();
   const there = desk.saved.some((one) => one.name === called);
@@ -85,7 +86,7 @@ function Saved({ state, onClose, fmt }: { state: DeskState; onClose: () => void;
             {t("Save the loan in front as")}
           </label>
           <div className="box">
-            <input id="save-name" value={name} maxLength={MAX_NAME} autoComplete="off" spellCheck={false} placeholder={nameOf(loan)} aria-describedby="save-why" onChange={(event) => setName(event.target.value)} />
+            <input id="save-name" value={name} maxLength={MAX_NAME} autoComplete="off" spellCheck={false} aria-describedby="save-why" onChange={(event) => setName(event.target.value)} />
           </div>
         </div>
         <button type="submit" className="button" disabled={!called || full}>

@@ -35,7 +35,7 @@ export const methodNotes: { title: string; text: string }[] = [
     text: "When interest compounds as often as you pay, i is the annual rate divided by the payments in a year. Otherwise i = (1 + r ÷ m)^(m ÷ n) − 1, where m is the number of compounding periods and n the number of payments in a year.",
   },
   {
-    title: "Final payment",
+    title: "Last payment",
     text: "Because payments are rounded, the last one is whatever clears the remaining balance exactly, usually a little more or less than the others.",
   },
   {
@@ -51,7 +51,7 @@ export const methodNotes: { title: string; text: string }[] = [
     text: leftOut,
   },
   {
-    title: "Dates",
+    title: "When payments fall due",
     text: "The first payment is one period after the start date. Monthly and quarterly dates keep the day of the month where it exists; semi-monthly payments fall on the start day and 15 days later; weekly and bi-weekly payments are 7 and 14 days apart.",
   },
 ];

@@ -62,6 +62,7 @@ export function sensitivity(spec: LoanSpec, base: Schedule, loan: { amount: numb
     periods: Math.max(1, Math.round(spec.periods * scale)),
     interestOnlyPeriods: Math.round(spec.interestOnlyPeriods * scale),
     extraPerPeriod: roundHalfUp(spec.extraPerPeriod / scale),
+    extraBefore: spec.extraBefore?.map((one) => ({ ...one, amount: roundHalfUp(one.amount / scale) })),
     feePerPeriod: roundHalfUp(spec.feePerPeriod / scale),
   });
   effects.push({ lever: "frequency", step: 0, frequency: other, down: null, up: often });
