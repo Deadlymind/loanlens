@@ -1341,6 +1341,16 @@
   }
 }
 
+/* Longer words than the English ones need the symbols alone for a little longer. */
+@media (min-width: 1100px) and (max-width: 1199px) {
+  html:not([lang="en"]) .actions .menu-label {
+    display: none;
+  }
+  html:not([lang="en"]) .button.is-small .menu-label {
+    display: inline;
+  }
+}
+
 /* ---------- Sheets and windows ---------- */
 .menu {
   position: fixed;
