@@ -11,7 +11,7 @@ LoanLens does arithmetic. Its results are no financial advice, no offer of credi
 ## What it does
 
 - **The mountain is the chart.** Time runs along the ground and the height is what is still to be paid, the loan in blue and the interest in coral on top. Walk along it with the mouse, a finger or the arrow keys to look into any payment.
-- **Aim for a day.** Drag the flag at the end, or say when you want to be free of the loan: LoanLens finds the smallest extra payment that does it, to the cent. Or say what you can pay, and read off the time, the interest saved, or how large a loan it repays.
+- **Aim for a day.** Drag the flag at the end, or say when you want to be free of the loan: LoanLens finds the smallest extra payment that does it, to the cent. On a loan you are paying back already, it counts from the next payment. Or say what you can pay, and read off the time, the interest saved, or how large a loan it repays.
 - **Four questions.** Payment, amount, time or rate: give three, get the fourth.
 - **If rates rise.** One, two and three points more from the day you choose, as a fan of mountains, with the payment or the end giving way.
 - **Refinancing.** Whether a new loan pays for its costs, from which payment on, and whether it falls behind again later.
@@ -52,6 +52,7 @@ The unit tests compare with published figures, with values worked out by hand an
 | 200,000 at 6% over 30 years, monthly | 1,199.10 a month, 1,200.14 at the end, 231,677.04 interest |
 | the same with 200 extra each month | 252 payments, 702.08 at the end, 79,800.86 less interest |
 | the same, to be done in 20 years | 233.77 extra; 233.76 would take a month longer |
+| 18,500 at 7.9% over 6 years, running since April 2025, to be done by April 2029 | 233.69 extra from January 2027 on, 556.96 at the end, 1,220.11 less interest |
 | 200,000 at 6% over 30 years, semi-monthly / bi-weekly / weekly / quarterly | 599.28 / 553.17 / 276.53 / 3,603.70 |
 | 100,000 at 6% compounded semi-annually over 25 years | 639.81 |
 | 200,000 at 6%, interest only for 5 of 30 years | 1,000.00, then 1,288.60 |
@@ -68,13 +69,15 @@ A static Next.js site without a server. The interesting parts have no framework 
 | Folder | What is in it |
 | --- | --- |
 | `src/lib/loan/engine.ts`, `solve.ts`, `scenario.ts` | The schedule of a loan, the four questions, and a loan as people describe it |
-| `src/lib/loan/aim.ts`, `rise.ts`, `refinance.ts`, `sensitivity.ts` | What it takes to be done by a day, higher rates, a switch, and what counts most |
+| `src/lib/loan/aim.ts`, `extra.ts`, `rise.ts`, `refinance.ts`, `sensitivity.ts` | What it takes to be done by a day, extras on a loan that is running, higher rates, a switch, and what counts most |
 | `src/lib/loan/mountain.ts` | Turns a schedule into the shape of a mountain, its folds and the scale beside it |
 | `src/lib/loan/export.ts`, `xlsx.ts`, `calendar.ts` | The files |
 | `src/lib/desk.ts` | The loans on the desk, saved loans, links, and what the classic design has saved |
 | `src/components/landscape.tsx` | The mountain on the page, with walker and flag |
 | `src/components/desk` | The calculator |
 | `src/kit` | Undo, drafts, shortcuts and file handling shared with the other tools |
+
+The digits of Kumbh Sans have different widths, so the figures of a table would not stand below each other. `node scripts/figures.mjs` makes `src/app/figures.woff2` from the font of the last build: its own ten digits, all of one width. Kumbh Sans is under the SIL Open Font License, and so is that file.
 
 ## Working on it
 

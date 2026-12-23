@@ -5,7 +5,7 @@
   position: relative;
   display: grid;
   min-width: 0;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
   overflow-x: clip;
   background: var(--sky);
   color: var(--ink);
@@ -135,9 +135,9 @@
   }
 }
 
-/* The names of several mountains, each on a pole where its mountain ends */
+/* The names of several mountains, each on a pole where its mountain ends. The one somebody walks along is filled. */
 .end {
-  --up: calc(64px + var(--row) * 1.62rem);
+  --up: calc(26px + var(--row) * 1.62rem);
   position: absolute;
   bottom: var(--up);
   display: flex;
@@ -161,6 +161,13 @@
   margin-left: calc(var(--across) * -2px);
   background: var(--ink-2);
   content: "";
+}
+.end.is-front {
+  background: var(--ink);
+  color: var(--sky);
+}
+.end.is-front::after {
+  background: var(--ink);
 }
 .end strong {
   overflow: hidden;
@@ -281,9 +288,11 @@
 /* The words hang on the pole so that they never leave the picture on either side. */
 .finish-words {
   position: absolute;
-  bottom: 66px;
+  bottom: 64px;
   left: 7px;
   display: grid;
+  padding: 1px 6px 2px;
+  background: var(--sign, var(--sky));
   color: var(--ink);
   font-size: 1.06rem;
   line-height: 1.25;
@@ -310,6 +319,7 @@
 .axis-plot {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-height: 88px;
   align-items: start;
   padding-block: 55px 10px;
@@ -402,7 +412,7 @@
   visibility: hidden;
 }
 .readout strong {
-  margin-right: 6px;
+  margin-inline-end: 6px;
   font-size: 1.12rem;
   font-weight: 700;
 }

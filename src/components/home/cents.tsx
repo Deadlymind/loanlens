@@ -88,13 +88,17 @@ export function Cents({ basics, resolved, fmt }: { basics: Basics; resolved: Res
         </table>
       </div>
       <div className="cents-end">
-        <p>
-          LoanLens does arithmetic. It does not know your contract and gives no advice. The rules it follows are in the <Link href="/faq/">FAQ</Link>, and its tests work the same loans out a second time in another way:{" "}
-          <a href={`${siteConfig.source}/tree/main/src/lib/loan`} target="_blank" rel="noreferrer">
-            read the source
-          </a>
-          .
-        </p>
+        <div>
+          <p>LoanLens does arithmetic. It does not know your contract and gives no advice. Its tests work the same loans out a second time, in another way.</p>
+          <p className="cents-links">
+            <Link className="linklike" href="/faq/">
+              How it is worked out
+            </Link>
+            <a className="linklike" href={`${siteConfig.source}/tree/new-design/src/lib/loan`} target="_blank" rel="noreferrer">
+              View source
+            </a>
+          </p>
+        </div>
         <Link className="button" href={wayTo({ loans: [loanFrom(basics)], currency: fmt.currency, format: "auto" })}>
           Open this loan in the calculator
         </Link>

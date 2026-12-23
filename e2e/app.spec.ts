@@ -120,18 +120,18 @@ test("what cannot be read is said, and never guessed", async ({ page }) => {
 test("half a number is waited for, and said when the field is left with it", async ({ page }) => {
   await begin(page);
   const amount = field(page, "Loan amount");
-  await amount.fill("250,0");
+  await amount.fill("1,250,0");
   // Two more digits may follow. Nothing is said yet, and nothing is guessed.
   await expect(page.locator(".wrong")).toHaveCount(0);
   await expect(answer(page)).toContainText("1,199.10");
   await amount.blur();
-  await expect(page.locator(".wrong")).toContainText("“250,0” is not a number. 200,000 still counts.");
-  await expect(amount).toHaveValue("250,0");
+  await expect(page.locator(".wrong")).toContainText("“1,250,0” is not a number. 200,000 still counts.");
+  await expect(amount).toHaveValue("1,250,0");
   await amount.press("End");
   await amount.pressSequentially("00");
   await expect(page.locator(".wrong")).toHaveCount(0);
-  // 250,000 at 0.5 % a month over 360 months.
-  await expect(answer(page)).toContainText("1,498.88");
+  // 1,250,000 at 0.5 % a month over 360 months.
+  await expect(answer(page)).toContainText("7,494.38");
   await field(page, "Annual interest rate").fill("4.1.2");
   await expect(page.locator(".wrong")).toContainText("“4.1.2” is not a number. 6 still counts.");
 });
@@ -529,6 +529,24 @@ test.describe("on a phone", () => {
     await expect(table.getByRole("columnheader", { name: "Year", exact: true })).toBeInViewport({ ratio: 1 });
     await expect(table).not.toHaveAttribute("data-more", "");
     expect(await overflow(page)).toEqual([]);
+  });
+
+  test("billions stay inside the smallest phone", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await begin(page);
+    await fill(page, "Loan amount", "98765432100");
+    await fill(page, "Annual interest rate", "11.25");
+    await fill(page, "Extra with every payment", "0");
+    // 98,765,432,100 at 11.25 % over 360 months.
+    await expect(answer(page)).toContainText("959,270,505.63 a month");
+    for (const part of [".view-land .plot", ".view-land .finish-words", ".view-land .readout:not(.is-room)", ".answer-head b"]) {
+      const box = await page.locator(part).boundingBox();
+      expect(box?.x, part).toBeGreaterThanOrEqual(0);
+      expect((box?.x ?? 0) + (box?.width ?? 0), part).toBeLessThanOrEqual(320);
+    }
+    // Two lines where one is not enough, and all of it on its dark ground.
+    expect(await page.locator(".view-land").evaluate((land) => land.scrollHeight - land.clientHeight)).toBeLessThanOrEqual(1);
+    await shoot(page, "desk-tiny-billions");
   });
 
   for (const language of ["en", "de", "ru", "ar"])

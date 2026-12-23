@@ -17,7 +17,8 @@ export function Tabs({ state }: { state: DeskState }) {
       {desk.loans.map((loan, index) => {
         const front = index === desk.active;
         return (
-          <span key={loan.id} className="loan-tab" data-front={front ? "" : undefined}>
+          // A short name stays whole, the longer ones give way.
+          <span key={loan.id} className="loan-tab" data-front={front ? "" : undefined} data-short={[...nameOf(loan)].length < 12 ? "" : undefined}>
             <button type="button" aria-pressed={front} data-user-content={loan.name ? "" : undefined} onClick={() => show(index)}>
               {nameOf(loan)}
             </button>

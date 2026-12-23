@@ -283,6 +283,11 @@
   scrollbar-width: thin;
 }
 
+/* The four questions stand in one row wherever they can. */
+.form .choice label {
+  padding-inline: 12px;
+}
+
 /* ---------- The tools ---------- */
 .tool {
   min-width: 0;
@@ -643,9 +648,10 @@
   z-index: 1;
   background: var(--paper);
 }
-.scroller thead :is(th, td) {
+.desk .scroller thead :is(th, td) {
   top: 0;
   box-shadow: inset 0 -2px 0 var(--ink);
+  vertical-align: middle;
 }
 .desk .scroller tfoot :is(th, td) {
   bottom: 0;
@@ -920,8 +926,8 @@
   /* Three loans fit. A fourth one is half in view and can be pulled in. */
   .desk .compare tr {
     display: grid;
-    min-width: max-content;
-    grid-template-columns: repeat(var(--loans), minmax(116px, 1fr));
+    min-width: calc(var(--loans) * 116px);
+    grid-template-columns: repeat(var(--loans), minmax(0, 1fr));
     border-block-end: 1px solid var(--line);
   }
   .desk .compare :is(th, td) {
@@ -934,6 +940,9 @@
   }
   .desk .compare thead button {
     max-width: 100%;
+  }
+  .swap .row {
+    grid-template-columns: minmax(0, 1fr);
   }
   .desk .compare tbody th {
     position: sticky;
@@ -953,7 +962,7 @@
 }
 .compare thead button {
   overflow: hidden;
-  max-width: 190px;
+  max-width: calc(560px / var(--loans));
   min-height: 44px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1121,7 +1130,7 @@
   .desk .scroller {
     font-size: 0.97rem;
   }
-  .desk :is(.wide-table, .scroller) :is(th, td) {
+  .desk :is(.scroller, .swap-out) :is(th, td) {
     padding-inline-start: 14px;
   }
 }
@@ -1152,7 +1161,7 @@
   }
   .view-land .readout strong {
     display: inline;
-    margin-right: 5px;
+    margin-inline-end: 5px;
     font-size: 1rem;
   }
   .sentence {
@@ -1210,6 +1219,12 @@
   .loan-tab {
     max-width: 260px;
   }
+  .loan-tab[data-short] {
+    flex-shrink: 0;
+  }
+  .form .choice label {
+    padding-inline: 10px;
+  }
   .actions {
     flex: 1 0 auto;
     padding-inline: 12px 24px;
@@ -1263,6 +1278,34 @@
   }
   .places {
     display: none;
+  }
+}
+@media (min-width: 1400px) {
+  .form .choice label {
+    padding-inline: 13px;
+  }
+}
+/* On a low screen the answer keeps to two short lines, so that the mountain below it stays a mountain. */
+@media (min-width: 960px) and (max-height: 800px) {
+  .view-land {
+    --from-top: 60px;
+  }
+  .view-land .walker {
+    transform: scale(0.8);
+    transform-origin: 50% 100%;
+  }
+  .answer {
+    top: 2px;
+    width: min(60%, 660px);
+    padding-block: 0 4px;
+  }
+  .answer-head {
+    font-size: 1.6rem;
+  }
+  .answer-more {
+    margin-block-start: 2px;
+    font-size: 1rem;
+    line-height: 1.35;
   }
 }
 @media (min-width: 960px) and (max-width: 1099px) {

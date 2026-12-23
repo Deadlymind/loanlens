@@ -104,7 +104,7 @@ export interface FinishProps {
 const keys: Record<string, number | undefined> = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -12, PageUp: 12 };
 
 /** The flag at the end. It can be dragged: the page then works out what it takes to be there by that day. */
-function Finish({ across, date, finish, saved, bare }: { across: number; date: string; finish?: FinishProps; saved: string; bare: boolean }) {
+function Finish({ across, date, finish, saved }: { across: number; date: string; finish?: FinishProps; saved: string }) {
   const drag = (event: PointerEvent<HTMLDivElement>) => {
     const plot = event.currentTarget.parentElement;
     if (!plot || !finish) return;
@@ -126,12 +126,10 @@ function Finish({ across, date, finish, saved, bare }: { across: number; date: s
         <path className="flag-pole" d="M4 0h4v58H4Z" />
         <path className="flag-cloth" d="M8 3h26l-8 10 8 10H8Z" />
       </svg>
-      {bare ? null : (
-        <span className="finish-words">
-          <strong>{date}</strong>
-          {saved ? <span>{saved}</span> : null}
-        </span>
-      )}
+      <span className="finish-words" dir="auto">
+        <strong>{date}</strong>
+        {saved ? <span>{saved}</span> : null}
+      </span>
     </>
   );
   // Close to the right edge the flag blows to the left, where there is room.
@@ -186,20 +184,22 @@ interface End {
   own: boolean;
   day: number;
   date: string;
+  /** The loan somebody walks along. */
+  front?: boolean;
 }
 
 /**
- * The names of several mountains, each on a pole where its mountain ends. They stand one above the other, the first
- * end at the bottom, so that no name lies on another and no pole runs through one.
+ * Where several mountains have names, each has a sign on a pole where it ends, in place of the flag. They stand one
+ * above the other, the first end at the bottom, so that no name lies on another and no pole runs through one.
  */
 function Ends({ ends, frame, fmt }: { ends: readonly End[]; frame: Frame; fmt: Formatter }) {
   const rows = [...ends].sort((a, b) => a.day - b.day);
   // The lowest is drawn last, in front of the poles of the others.
   return rows.map((_, index) => rows.length - 1 - index).map((row) => {
-    const { id, name, own, day, date } = rows[row];
+    const { id, name, own, day, date, front } = rows[row];
     const across = acrossPercent(day, frame);
     return (
-      <p key={id} className="end" style={{ left: `${across}%`, "--across": across / 100, "--row": row } as CSSProperties}>
+      <p key={id} className={front ? "end is-front" : "end"} dir="auto" style={{ left: `${across}%`, "--across": across / 100, "--row": row } as CSSProperties}>
         <strong data-user-content={own ? "" : undefined}>{name}</strong> <span>{fmt.monthYear(date)}</span>
       </p>
     );
@@ -300,12 +300,15 @@ export function Landscape({ front, name = "", own = false, frequency, fmt, behin
           </>
         ) : null}
         {children}
-        {named.length ? <Ends ends={[{ id: "front", name, own, day: front.days[last], date: front.end }, ...named]} frame={frame} fmt={fmt} /> : null}
         <div className="plumb" style={{ left: `${across}%`, height: `${up}%` }} aria-hidden="true" />
         <div className="walks" style={{ left: `${across}%`, bottom: `${up}%` }} aria-hidden="true">
           <Walker load={front.interest[0] > 0 ? interest / front.interest[0] : 0} />
         </div>
-        <Finish across={end} date={fmt.monthYear(front.end)} finish={finish} saved={saved && saved.months > 0 ? sooner(saved.months) : ""} bare={named.length > 0} />
+        {named.length ? (
+          <Ends ends={[{ id: "front", name, own, day: front.days[last], date: front.end, front: true }, ...named]} frame={frame} fmt={fmt} />
+        ) : (
+          <Finish across={end} date={fmt.monthYear(front.end)} finish={finish} saved={saved && saved.months > 0 ? sooner(saved.months) : ""} />
+        )}
       </div>
       <div className="axis">
         <div className="axis-plot">
@@ -318,11 +321,11 @@ export function Landscape({ front, name = "", own = false, frequency, fmt, behin
           <div className="walk" style={{ left: `${start}%`, width: `${Math.max(0, end - start)}%` }}>
             <input type="range" min={0} max={last} step={1} value={at} aria-label={t("Walk along the loan")} aria-valuetext={`${date}: ${said}`} onChange={(event) => onDay(front.days[Number(event.target.value)])} />
           </div>
-          <p className="readout" style={{ left: `${across}%`, "--across": `${across}%` } as CSSProperties} aria-hidden="true">
+          <p className="readout" dir="auto" style={{ left: `${across}%`, "--across": `${across}%` } as CSSProperties} aria-hidden="true">
             <strong>{date}</strong> <span>{said}</span>
           </p>
           {/* The longest one, unseen: it keeps the room, so that nothing jumps where one position needs a second line. */}
-          <p className="readout is-room" aria-hidden="true">
+          <p className="readout is-room" dir="auto" aria-hidden="true">
             <strong>{date}</strong> <span>{sayAt(0)}</span>
           </p>
         </div>

@@ -511,6 +511,7 @@
 }
 .rising-land {
   --from-top: clamp(48px, 7vw, 104px);
+  --sign: var(--rust);
   --ground: var(--rust-2);
   --on-ground-2: var(--on-rust-2);
   --ink: #ffffff;
@@ -649,9 +650,20 @@
   padding-block-start: 26px;
   border-block-start: 2px solid var(--ink);
 }
-.cents-end p {
+.cents-end > div {
   max-width: 44em;
   flex: 1 1 340px;
+}
+.cents-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 26px;
+  margin-block-start: 6px;
+}
+.cents-links a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
 }
 @media (max-width: 860px) {
   .cents {
@@ -706,6 +718,10 @@
   .cents :is(th, td):nth-child(4) {
     display: none;
   }
+  .cents :is(th, td) {
+    hyphens: manual;
+    overflow-wrap: normal;
+  }
   .sum p {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -717,6 +733,12 @@
     text-align: start;
   }
   .sum p > span:nth-child(2):empty {
+    display: none;
+  }
+}
+/* On the smallest phones the payment goes as well: it is the same in every line. */
+@media (max-width: 360px) {
+  .cents :is(th, td):nth-child(2) {
     display: none;
   }
 }
