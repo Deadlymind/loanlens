@@ -88,8 +88,8 @@ export function Actions({ state, resolved, onSaved, onShare, onCalendar }: Actio
       <Menu label={t("Download")} icon={<Download size={19} aria-hidden="true" />} className="button is-small">
         {resolved ? (
           <>
-            <MenuItem title={t("Excel")} note={t("Schedule, years and summary")} icon={<FileSpreadsheet size={20} aria-hidden="true" />} onClick={() => void download(() => fileOf("xlsx", resolved))} />
-            <MenuItem title={t("CSV")} note={t("Every payment, for any spreadsheet")} icon={<FileText size={20} aria-hidden="true" />} onClick={() => void download(() => fileOf("csv", resolved))} />
+            <MenuItem title={t("Excel")} note={t("Schedule, years and summary")} icon={<FileSpreadsheet size={20} aria-hidden="true" />} onClick={() => void download("xlsx", () => fileOf("xlsx", resolved))} />
+            <MenuItem title={t("CSV")} note={t("Every payment, for any spreadsheet")} icon={<FileText size={20} aria-hidden="true" />} onClick={() => void download("csv", () => fileOf("csv", resolved))} />
             <MenuItem title={t("Payment dates")} note={t("For your calendar")} icon={<CalendarDays size={20} aria-hidden="true" />} onClick={onCalendar} />
             <MenuItem title={t("Print or save as PDF")} note={t("A report with every payment")} icon={<Printer size={20} aria-hidden="true" />} onClick={() => window.print()} />
             <SendMenu like={{ name: "loan.csv", type: "text/csv" }} make={async () => [await fileOf("csv", resolved)]} iconSize={20} />

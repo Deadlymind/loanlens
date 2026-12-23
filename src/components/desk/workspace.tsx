@@ -109,8 +109,8 @@ export function Workspace() {
   useCommands([
     { id: "undo", title: t("Undo"), group: t("Loan"), keys: "mod+z", when: history.canUndo, run: history.undo },
     { id: "redo", title: t("Redo"), group: t("Loan"), keys: ["mod+shift+z", "mod+y"], when: history.canRedo, run: history.redo },
-    { id: "excel", title: t("Download Excel file"), group: t("Loan"), keys: "mod+s", when: result.ok, also: "xlsx save export", run: () => void (result.ok ? download(() => fileOf("xlsx", result)) : undefined) },
-    { id: "csv", title: t("Download CSV file"), when: result.ok, also: "export", run: () => void (result.ok ? download(() => fileOf("csv", result)) : undefined) },
+    { id: "excel", title: t("Download Excel file"), group: t("Loan"), keys: "mod+s", when: result.ok, also: "xlsx save export", run: () => void (result.ok ? download("xlsx", () => fileOf("xlsx", result)) : undefined) },
+    { id: "csv", title: t("Download CSV file"), when: result.ok, also: "export", run: () => void (result.ok ? download("csv", () => fileOf("csv", result)) : undefined) },
     { id: "dates", title: t("Payment dates for your calendar"), when: result.ok, also: "ics calendar reminder", run: () => setOpen("dates") },
     { id: "print", title: t("Print or save as PDF"), when: result.ok, also: "report", run: () => window.print() },
     { id: "saved", title: t("Saved loans"), group: t("Loan"), keys: "mod+o", also: "open", run: () => setOpen("saved") },

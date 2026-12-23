@@ -1,4 +1,5 @@
 import { rtl, t as translate } from "../../i18n";
+import { arithmetic, leftOut } from "../terms";
 import { rollupByYear, type ScheduleRow, type ScheduleTotals } from "./engine";
 import { type Fact, factsOf } from "./facts";
 import { fromMinor, minorToPlain } from "./money";
@@ -67,7 +68,8 @@ export function scheduleXlsx(resolved: Resolved): Uint8Array {
   }
 
   const factCell = ({ minor, rate, date, text }: Fact): Cell => (minor !== undefined ? money(minor) : rate !== undefined ? { value: rate, style: "rate" } : date !== undefined ? dateCell(date) : (text ?? ""));
-  const summary: Cell[][] = [[bold("LoanLens summary"), null], ...factsOf(resolved).map((fact) => [translate(fact.label), factCell(fact)])];
+  const note = (key: string): Cell => ({ value: translate(key), style: "note" });
+  const summary: Cell[][] = [[bold("LoanLens summary"), null], ...factsOf(resolved).map((fact) => [translate(fact.label), factCell(fact)]), [], [note(arithmetic)], [note(leftOut)]];
 
   const sheets: Sheet[] = [
     { name: translate("Schedule"), rows, widths: [8, 12, 8, 14, 14, 14, 14, 12, 13, 12, 14, 14, 16], frozenRows: 1 },
@@ -78,7 +80,8 @@ export function scheduleXlsx(resolved: Resolved): Uint8Array {
   for (const sheet of sheets) {
     const widths = sheet.widths!;
     const wide = (value: string) => [...value].reduce((w, ch) => w + (/[\u2e80-\u9fff\uac00-\ud7af]/u.test(ch) ? 2 : 1), 0);
-    for (const row of sheet === sheets[2] ? sheet.rows : [sheet.rows[0]]) {
+    // The notes at the end of the summary break into lines instead.
+    for (const row of sheet === sheets[2] ? sheet.rows.filter((row) => row.length > 1) : [sheet.rows[0]]) {
       row.forEach((cell, index) => {
         const text = typeof cell === "object" && cell !== null ? cell.value : cell;
         if (typeof text === "string") widths[index] = Math.max(widths[index], Math.min(95, wide(text) + 4));

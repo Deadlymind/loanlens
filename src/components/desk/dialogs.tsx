@@ -175,7 +175,7 @@ function Calendar({ resolved, today, onClose, fmt }: { resolved: Resolved; today
       onSubmit={(event) => {
         event.preventDefault();
         if (!entries.length) return;
-        void download(() => calendarOf(resolved, { from, count: count === "all" ? null : Number(count), remindDays: remind === "none" ? null : Number(remind), amounts: amounts === "yes" }, fmt));
+        void download("ics", () => calendarOf(resolved, { from, count: count === "all" ? null : Number(count), remindDays: remind === "none" ? null : Number(remind), amounts: amounts === "yes" }, fmt));
         onClose();
       }}
     >

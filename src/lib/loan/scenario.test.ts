@@ -186,6 +186,18 @@ describe("export", () => {
     const sheet = strFromU8(unzipSync(scheduleXlsx(resolved))["xl/worksheets/sheet3.xml"]);
     expect(sheet).toContain(`<v>${resolved.summary.totalInterest / 100}</v>`);
   });
+
+  it("says what the figures leave out, in lines that fit the sheet", () => {
+    const files = unzipSync(scheduleXlsx(resolved));
+    const sheet = strFromU8(files["xl/worksheets/sheet3.xml"]);
+    const notes = [...sheet.matchAll(/<c r="A\d+" s="5" t="inlineStr"><is><t xml:space="preserve">([^<]*)</g)].map((found) => found[1]);
+    expect(notes).toHaveLength(2);
+    expect(notes[0]).toMatch(/^LoanLens does arithmetic/);
+    expect(notes[1]).toMatch(/Penalties for paying early, taxes, exchange rates and inflation are not in the figures\.$/);
+    // Cell style 5 breaks lines, and the long notes do not stretch the column of the names.
+    expect(strFromU8(files["xl/styles.xml"]).split("<cellXfs")[1].split("<xf ")[6]).toContain('wrapText="1"');
+    expect(Number(sheet.match(/<col min="1" max="1" width="(\d+)"/)?.[1])).toBeLessThan(70);
+  });
 });
 
 describe("formatting", () => {

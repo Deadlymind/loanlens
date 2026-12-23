@@ -1349,5 +1349,9 @@
 }
 .report-end {
   margin-block-start: 12pt;
+  break-inside: avoid;
   color: #435c79;
+}
+.report-end p + p {
+  margin-block-start: 4pt;
 }

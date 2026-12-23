@@ -1,3 +1,7 @@
+/** What LoanLens is and is not. It stands wherever the figures leave the page: under them, on paper and in the workbook. */
+export const arithmetic = "LoanLens does arithmetic with the figures you give it. That is no advice and no offer, and a lender may round, date and charge differently.";
+export const leftOut = "Every period counts as equally long. Lenders who count the days charge a little less for February and a little more for March. Penalties for paying early, taxes, exchange rates and inflation are not in the figures.";
+
 /** Plain-language explanations of the words the calculator uses. */
 export const terms: { term: string; text: string }[] = [
   { term: "Repaid", text: "The part of a payment that makes the loan smaller. Lenders call it the principal." },
@@ -44,7 +48,7 @@ export const methodNotes: { title: string; text: string }[] = [
   },
   {
     title: "What is left out",
-    text: "Every period counts as equally long. Lenders who count the days charge a little less for February and a little more for March. Penalties for paying early, taxes, exchange rates and inflation are not in the figures.",
+    text: leftOut,
   },
   {
     title: "Dates",

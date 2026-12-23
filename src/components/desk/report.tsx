@@ -9,6 +9,7 @@ import { profileOf } from "@/lib/loan/mountain";
 import type { Resolved } from "@/lib/loan/scenario";
 import { each, nameOf, noteText } from "@/lib/say";
 import { siteConfig } from "@/lib/site";
+import { arithmetic, leftOut } from "@/lib/terms";
 import { Drawing, frameOf, Rock } from "../landscape";
 import { Outcome, shrinks } from "../outcome";
 
@@ -119,9 +120,14 @@ function Paper({ resolved, fmt }: { resolved: Resolved; fmt: Formatter }) {
           ))}
         </tbody>
       </table>
-      <p className="report-end" translate="no">
-        {siteConfig.name}, {siteConfig.url.replace(/^https?:\/\//, "")}
-      </p>
+      <footer className="report-end">
+        <p>
+          {t(arithmetic)} {t(leftOut)}
+        </p>
+        <p translate="no">
+          {siteConfig.name}, {siteConfig.url.replace(/^https?:\/\//, "")}
+        </p>
+      </footer>
     </article>
   );
 }

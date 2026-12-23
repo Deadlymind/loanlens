@@ -265,10 +265,12 @@ test("the files hold the loan", async ({ page }) => {
   const text = csv.bytes.toString("utf8");
   expect(text.charCodeAt(0)).toBe(0xfeff);
   const rows = text.trim().split(/\r?\n/);
-  expect(rows).toHaveLength(253);
+  // The head, 252 payments and the sums: 149,800.00 repaid and 151,876.18 interest are 301,676.18, and 50,200.00 is extra.
+  expect(rows).toHaveLength(254);
   expect(rows[1]).toMatch(/^1,2027-02-01,/);
   expect(rows[1]).toContain("1000.00");
   expect(rows[252]).toMatch(/^252,2048-01-01,/);
+  expect(rows[253]).toBe("Total,,,301676.18,149800.00,151876.18,50200.00,0.00,0.00,0.00,0.00,351876.18,");
 
   await page.getByRole("button", { name: "Download", exact: true }).click();
   await choice(page, "Payment dates").click();
@@ -426,7 +428,7 @@ test.describe("on a phone", () => {
 /* Pictures of every tool, for people to look at. */
 const views = { Loan: "", Schedule: "Figures", "Pay extra": "Extra", "If rates rise": "What if", Refinance: "What if", "What counts": "What if", Compare: "Compare" } as const;
 for (const [size, theme] of [["desktop", "light"], ["desktop", "dark"], ["tablet", "light"], ["phone", "light"], ["phone", "dark"]] as const)
-  test(`pictures of the tools, ${size}, ${theme}`, async ({ browser }) => {
+  test(`every tool as it looks, ${size}, ${theme}`, async ({ browser }) => {
     test.setTimeout(120_000);
     const context = await browser.newContext({ viewport: sizes[size], colorScheme: theme, hasTouch: size !== "desktop", isMobile: size !== "desktop" });
     const page = await context.newPage();

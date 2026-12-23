@@ -21,11 +21,11 @@ export async function fileOf(kind: "xlsx" | "csv", resolved: Resolved): Promise<
   return new File([scheduleXlsx(loan) as Uint8Array<ArrayBuffer>], name, { type: XLSX });
 }
 
-let busy = false;
-/** Saves a file once, also when somebody clicks twice. */
-export async function download(make: () => File | Promise<File>): Promise<void> {
-  if (busy) return;
-  busy = true;
+let latest = "";
+/** Saves a file once, also when somebody clicks twice. Another kind of file right after it is another wish. */
+export async function download(kind: "xlsx" | "csv" | "ics", make: () => File | Promise<File>): Promise<void> {
+  if (latest === kind) return;
+  latest = kind;
   try {
     const file = await make();
     save(file, file.name);
@@ -33,7 +33,7 @@ export async function download(make: () => File | Promise<File>): Promise<void> 
     toast.error(t("The file could not be made. Reload the page and try again."));
   } finally {
     setTimeout(() => {
-      busy = false;
+      if (latest === kind) latest = "";
     }, 600);
   }
 }

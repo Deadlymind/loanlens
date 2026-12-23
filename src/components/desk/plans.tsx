@@ -160,6 +160,8 @@ export function Rates({ state, resolved, rises, today, fmt }: ToolProps & { rise
   const from = riseDay(desk.plans, resolved, today);
   const last = (one: Rise["schedule"]) => one.rows[one.rows.length - 1].date;
   const now = rises.length ? rises[0].payment - rises[0].more : 0;
+  // The lowest rate at which the kept payment is too small. The interest has to be paid all the same.
+  const short = desk.plans.riseKeeps === "payment" ? rises.findLast((one) => one.payment > now) : undefined;
   return (
     <div className="rates">
       <p className="sentence">
@@ -222,6 +224,7 @@ export function Rates({ state, resolved, rises, today, fmt }: ToolProps & { rise
       ) : (
         <p>{t("The loan is over by then, so a new rate finds nothing to work on.")}</p>
       )}
+      {short ? <p>{t("At {rate} or more, {payment} does not cover the interest. The interest itself then counts as the payment.", { rate: fmt.percent(short.rate), payment: fmt.money(now) })}</p> : null}
       <p className="aside">{t("This is tried out only. To make it part of the loan, add a rate change to it.")}</p>
     </div>
   );

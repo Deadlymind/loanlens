@@ -19,16 +19,20 @@
     top: 44px;
     right: 62px;
     display: flex;
-    width: 640px;
+    width: 650px;
     height: 262px;
     align-items: flex-start;
-    font-size: 76px;
+    font-size: 72px;
     font-weight: 700;
     letter-spacing: -0.03em;
     line-height: 1.1;
     text-wrap: balance;
   }
-  html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .card-text {
+  html:is([lang="ru"], [lang="uk"]) .card-text {
+    font-size: 60px;
+  }
+  html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"], [lang="ja"], [lang="ko"], [lang="zh"], [lang="vi"]) .card-text {
+    font-size: 62px;
     letter-spacing: 0;
     line-height: 1.34;
   }

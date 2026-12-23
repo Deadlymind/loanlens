@@ -116,6 +116,26 @@ describe("the tools of the calculator", () => {
     }
   });
 
+  it("higher rates after five years, with the payment kept", () => {
+    // Without extras two points more are too much: 8 % of 186,108.80 is 1,240.73 a month, and the debt never falls.
+    const never = [2, 3].map((points) => rise(loan(), plain, "2032-01-01", points, true));
+    expect(never[0]).toMatchObject({ payment: 1240_73, more: 41_63, schedule: { neverEnds: true, paymentBelowInterest: true } });
+    expect(never[1]).toMatchObject({ payment: 1395_82, more: 196_72, schedule: { neverEnds: true } });
+    // With 200 more each month it ends, but where the payment is short of the interest, the interest is paid.
+    const expected = [
+      [plain, 0, 1, 0, 126_357_68, 466, 453_22],
+      [extra, 200_00, 1, 0, 36_370_39, 278, 695_87],
+      [extra, 200_00, 2, 0, 93_510_79, 319, 473_17],
+      [extra, 200_00, 3, 92_06, 185_051_13, 382, 998_99],
+    ] as const;
+    for (const [base, extraPerPeriod, points, more, moreInterest, count, last] of expected) {
+      const found = rise(loan({ extraPerPeriod }), base, "2032-01-01", points, true);
+      expect(found, `${extraPerPeriod} ${points}`).toMatchObject({ payment: 1199_10 + more, more, moreInterest, schedule: { neverEnds: false } });
+      expect(found?.schedule.rows).toHaveLength(count);
+      expect(found?.schedule.rows.at(-1)?.payment).toBe(last);
+    }
+  });
+
   it("a switch after five years: when it has paid for itself, and what is left at the end", () => {
     const to = (rate: number, periods: number, addCosts = false) => refinance(loan(), plain, { from: "2032-01-01", rate, periods, costs: 3000_00, addCosts });
     expect(to(5, 300)).toMatchObject({ made: 60, owed: 186_108_80, oldPayment: 1199_10, newPayment: 1087_97, pays: { count: 20, date: "2033-09-01" }, until: null, saves: 30_338_16 });

@@ -6,7 +6,7 @@ import { type Formatter, paymentCount } from "@/lib/loan/format";
 import { nearest, type Profile } from "@/lib/loan/mountain";
 import type { Resolved } from "@/lib/loan/scenario";
 import { sooner } from "@/lib/say";
-import { methodNotes, terms } from "@/lib/terms";
+import { arithmetic, leftOut, methodNotes, terms } from "@/lib/terms";
 import { Choice } from "../fields";
 import { shrinks } from "../outcome";
 
@@ -272,7 +272,7 @@ export function Figures({ resolved, front, day, onDay, fmt }: { resolved: Resolv
         </details>
         <p className="aside">
           {spec.keepPayment && scenario.rateChanges.length ? `${t("When the rate changes, the payment stays and the end moves.")} ` : null}
-          {t("LoanLens does arithmetic with the figures you give it. That is no advice and no offer, and a lender may round, date and charge differently.")}
+          {t(arithmetic)} {t(leftOut)}
         </p>
       </section>
     </div>
