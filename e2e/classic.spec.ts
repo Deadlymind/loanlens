@@ -138,3 +138,13 @@ test("a link opens in the design it was made in, with its loan", async ({ page, 
     await expect(here(other, "Loan amount")).toHaveValue("98,765");
   });
 });
+
+test("the classic design finds the amount that a payment repays, to the cent", async ({ page }) => {
+  const faults = listen(page);
+  await open(page, calculator, "classic");
+  await page.getByRole("radiogroup", { name: "Solve for" }).getByRole("radio", { name: "Amount", exact: true }).click();
+  for (const [name, text] of [["Payment (principal and interest)", "1000"], ["Annual interest rate", "6"], ["Term, years", "30"], ["Term, extra months", "0"]]) await typeThere(page, name, text);
+  // 1,000.00 ÷ 0.0059955. Because payments are rounded, 83 cents more seemed to fit, too.
+  await expect(page.getByTestId("solved")).toContainText("166,791.61");
+  expect(faults).toEqual([]);
+});
