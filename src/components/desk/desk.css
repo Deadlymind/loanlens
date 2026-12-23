@@ -349,7 +349,7 @@
   border-collapse: collapse;
 }
 .desk :is(.wide-table, .scroller) :is(th, td) {
-  padding: 8px 0 8px 18px;
+  padding-block: 8px;
   padding-inline: 18px 0;
   border-block-end: 1px solid var(--line);
   font-weight: 460;
@@ -477,10 +477,12 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 0.26em;
 }
+/* An amount stays in one piece: the words beside it take another line first. */
 .fact summary strong,
 .effect strong,
 .more-now {
   font-family: var(--figures);
+  overflow-wrap: break-word;
 }
 .fact summary strong {
   font-weight: 640;
@@ -664,6 +666,7 @@
   box-shadow: inset 0 2px 0 var(--ink);
   font-weight: 660;
 }
+/* A year or a date stays in one piece, whatever the page does with the words on its buttons. */
 .scroller tbody button {
   width: 100%;
   height: var(--row);
@@ -671,7 +674,9 @@
   border: 0;
   background: none;
   font-weight: 560;
+  overflow-wrap: normal;
   text-align: start;
+  white-space: nowrap;
 }
 .scroller tbody tr:hover {
   background: var(--paper-2);
@@ -942,7 +947,7 @@
     border-block-end: 1px solid var(--line);
   }
   .desk .compare :is(th, td) {
-    padding: 6px 10px 6px 0;
+    padding-block: 6px;
     padding-inline: 0 10px;
     border: 0;
     overflow-wrap: break-word;
@@ -1526,7 +1531,7 @@
   break-inside: avoid;
 }
 .report :is(th, td) {
-  padding: 2.5pt 0 2.5pt 8pt;
+  padding-block: 2.5pt;
   padding-inline: 8pt 0;
   border-block-end: 0.5pt solid #c3d2e1;
   font-weight: 450;

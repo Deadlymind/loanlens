@@ -2,7 +2,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { scheduleCsv, scheduleXlsx } from "./export";
 import { factsOf } from "./facts";
-import { describeMonths, describePeriods, makeFormatter, parseNumber } from "./format";
+import { describeMonths, describePeriods, makeFormatter, readNumber } from "./format";
 import { decodeShare, defaultScenario, encodeShare, resolve, sanitizeScenario, type Resolved, type Scenario } from "./scenario";
 import { dateCell } from "./xlsx";
 
@@ -215,15 +215,15 @@ describe("formatting", () => {
   });
 
   it("reads numbers typed in either style", () => {
-    expect(parseNumber("200,000", ".")).toBe(200000);
-    expect(parseNumber("1,199.10", ".")).toBe(1199.1);
-    expect(parseNumber("$ 1 234,5", ",")).toBe(1234.5);
-    expect(parseNumber("1.234,56", ",")).toBe(1234.56);
-    expect(parseNumber("6.5", ",")).toBe(6.5);
-    expect(parseNumber("6,5", ".")).toBe(6.5);
-    expect(parseNumber("200.000", ",")).toBe(200000);
-    expect(parseNumber("", ".")).toBeNull();
-    expect(parseNumber("abc", ".")).toBeNull();
+    expect(readNumber("200,000", ".")).toBe(200000);
+    expect(readNumber("1,199.10", ".")).toBe(1199.1);
+    expect(readNumber("$ 1 234,5", ",")).toBe(1234.5);
+    expect(readNumber("1.234,56", ",")).toBe(1234.56);
+    expect(readNumber("6.5", ",")).toBe(6.5);
+    expect(readNumber("6,5", ".")).toBe(6.5);
+    expect(readNumber("200.000", ",")).toBe(200000);
+    expect(readNumber("", ".")).toBeNull();
+    expect(readNumber("abc", ".")).toBeNull();
   });
 
   it("describes lengths of time", () => {

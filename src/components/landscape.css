@@ -1,6 +1,6 @@
 /* Time runs from left to right in every language. */
 .land {
-  --from-left: clamp(16px, 6.6vw, 104px);
+  --from-left: clamp(78px, 6.6vw, 104px);
   --from-right: clamp(16px, 4.4vw, 64px);
   position: relative;
   display: grid;

@@ -9,9 +9,15 @@ const store = async (page: Page) => Object.fromEntries(Object.entries(await stor
 
 /* The classic design, with real typing and clicks. */
 const there = (page: Page, name: string): Locator => page.getByRole("textbox", { name, exact: true });
+/** Its fields write their number anew when the focus arrives. Whoever types in the same moment writes behind the old one. */
+async function typeThere(page: Page, name: string, text: string): Promise<void> {
+  await there(page, name).click();
+  await there(page, name).fill(text);
+  await expect(there(page, name)).toHaveValue(text);
+}
 async function saveThere(page: Page, name: string, amount: string): Promise<void> {
   await open(page, calculator, "classic");
-  await there(page, "Loan amount").fill(amount);
+  await typeThere(page, "Loan amount", amount);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: "Name" }).fill(name);
@@ -73,7 +79,7 @@ test("loans saved in the classic design are there in the new one, and stay in bo
 test("the button carries the open loan over, and a later change is offered, not forced", async ({ page }) => {
   const faults = listen(page);
   await open(page, calculator, "classic");
-  await there(page, "Loan amount").fill("250000");
+  await typeThere(page, "Loan amount", "250000");
   await press(page, "classic");
   await expect(here(page, "Loan amount")).toHaveValue("250,000");
   await here(page, "Loan amount").fill("260000");
@@ -83,7 +89,7 @@ test("the button carries the open loan over, and a later change is offered, not 
   // Nothing of this went back into the classic design.
   await expect(there(page, "Loan amount")).toHaveValue("250,000");
 
-  await there(page, "Loan amount").fill("270000");
+  await typeThere(page, "Loan amount", "270000");
   await press(page, "classic");
   await expect(here(page, "Loan amount")).toHaveValue("260,000");
   await page.getByRole("button", { name: "Open that version" }).click();
@@ -106,7 +112,7 @@ async function asStranger(browser: Browser, link: string, look: (page: Page) => 
 
 test("a link opens in the design it was made in, with its loan", async ({ page, browser }) => {
   await open(page, calculator, "classic");
-  await there(page, "Loan amount").fill("123456");
+  await typeThere(page, "Loan amount", "123456");
   await page.getByRole("button", { name: "Share", exact: true }).click();
   const classic = await page.getByRole("dialog").getByLabel("Link", { exact: true }).inputValue();
   await asStranger(browser, classic, async (other) => {

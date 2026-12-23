@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { strFromU8, unzipSync } from "fflate";
-import { overflow, settle, shoot, sizes, watch } from "./site";
+import { calm, overflow, settle, shoot, sizes, watch } from "./site";
 
 const calculator = "/calculator/";
 const phone = { viewport: sizes.phone, hasTouch: true, isMobile: true };
@@ -200,6 +200,44 @@ test("the names of several mountains never lie on one another", async ({ page })
   await expect(page.locator(".view-land .end span").first()).toBeVisible();
   await slider(page, "Walk along the loan").press("Home");
   for (const covered of [".answer", ".actions"]) expect(await meet(page.locator(".view-land .walker"), page.locator(covered)), covered).toBe(false);
+});
+
+/** What leaves the window or its pane at the side. The tabs of the loans and the wide tables may: they scroll. */
+const sticksOut = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const name = (one: Element) => `${innerWidth} px: ${one.tagName.toLowerCase()}.${one.classList[0] ?? ""} "${(one.textContent ?? "").trim().slice(0, 30)}"`;
+    const out = [...document.querySelectorAll<HTMLElement>("header *, main *, footer *")].filter((one) => {
+      const { left, right, width, height } = one.getBoundingClientRect();
+      if (width < 2 || height < 2 || (left >= -1 && right <= innerWidth + 1)) return false;
+      return !one.closest("svg, .sr-only, .is-room, .loans, .scroller, .wide-table, [popover]:not(:popover-open)");
+    });
+    const panes = [...document.querySelectorAll<HTMLElement>(".form-pane, .tool-panel")].filter((pane) => pane.scrollWidth > pane.clientWidth + 1);
+    return [...out, ...panes].map(name);
+  });
+
+test("nothing sticks out at any width between a phone and a laptop", async ({ page }) => {
+  test.setTimeout(180_000);
+  const look = async (where: string) => {
+    const found: string[] = [];
+    for (const width of [1240, 1100, 1079, 1000, 961, 959, 900, 861, 859, 768, 721, 719, 600, 481, 414]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.waitForTimeout(60);
+      found.push(...(await sticksOut(page)));
+    }
+    expect(found, where).toEqual([]);
+    await page.setViewportSize({ width: 1240, height: 800 });
+  };
+  for (const route of ["/", calculator])
+    for (const language of ["en", "de", "ru"]) {
+      await begin(page, `${route}?lang=${language}`);
+      await calm(page);
+      await look(`${route} ${language}`);
+    }
+  // Larger amounts need more room beside the mountain.
+  await begin(page, `${calculator}?lang=en`);
+  await fill(page, "Loan amount", "98765432100");
+  await expect(page.locator(".view-land .levels")).toContainText("B");
+  await look("billions");
 });
 
 test("a loan without a name of its own is saved under the one that is shown", async ({ page }) => {

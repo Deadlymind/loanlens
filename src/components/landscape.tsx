@@ -252,7 +252,12 @@ export function Landscape({ front, name = "", own = false, frequency, fmt, behin
   const date = fmt.monthYear(front.dates[at]);
   const named = ridges.flatMap(({ id, name: called, own: typed = false, profile }) => (called ? [{ id, name: called, own: typed, day: endOf(profile), date: profile.end }] : []));
   const years = useMemo(() => marksOf(isoOf(frame.from), isoOf(frame.to), 8), [frame]);
-  const levels = useMemo(() => levelsOf(frame.top, fmt.digits, 3), [frame, fmt.digits]);
+  const levels = useMemo(() => {
+    const found = levelsOf(frame.top, fmt.digits, 3);
+    // The margin has room for nine characters. Longer amounts are written short, such as 40B.
+    const write = found.some((level) => fmt.moneyRounded(level).length > 9) ? fmt.moneyCompact : fmt.moneyRounded;
+    return found.map((level) => ({ level, words: write(level) }));
+  }, [frame, fmt]);
   const [behindIt, before] = [ridges.filter((ridge) => !ridge.inFront), ridges.filter((ridge) => ridge.inFront)];
   const now = today && today > isoOf(frame.from) && today < isoOf(frame.to) ? acrossPercent(dayOf(today), frame) : null;
 
@@ -268,9 +273,9 @@ export function Landscape({ front, name = "", own = false, frequency, fmt, behin
     <div className={`land ${className}`}>
       <div className="plot" data-from={frame.from} data-to={frame.to} onPointerDown={walk} onPointerMove={walk}>
         <div className="levels" aria-hidden="true">
-          {levels.map((level) => (
+          {levels.map(({ level, words }) => (
             <span key={level} style={{ bottom: `${upPercent(level, frame)}%` }}>
-              {fmt.moneyRounded(level)}
+              {words}
             </span>
           ))}
         </div>

@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { each } from "../say";
-import { describePeriods, makeFormatter, parseNumber, readNumber } from "./format";
+import { describePeriods, makeFormatter, readNumber } from "./format";
 import { defaultScenario, resolve, type Scenario } from "./scenario";
+
+/** The number, or null for anything that is none yet. */
+const parseNumber = (...read: Parameters<typeof readNumber>): number | null => {
+  const found = readNumber(...read);
+  return found === "unfinished" ? null : found;
+};
 
 const loan = (over: Partial<Scenario> = {}) => {
   const out = resolve({ ...defaultScenario("x", "2027-01-01"), ...over }, 2);
@@ -119,6 +125,9 @@ describe("numbers as people type them", () => {
     expect(makeFormatter("EUR", "de-DE", "en").money(119910).replace(/\s/g, " ")).toBe("1.199,10 €");
     expect(makeFormatter("USD", "en-US", "de").month("2057-01-01")).toBe("Januar 2057");
     expect(makeFormatter("USD", "en-GB", "en").date("2057-01-15")).toBe("15 Jan 2057");
+    // Bengali has digits of its own. The years of the schedule are written 2057, so the names of the months go with that.
+    for (const numbers of ["bn-u-nu-latn", "de-DE"]) expect(makeFormatter("NONE", numbers, "bn").month("2057-01-01")).toMatch(/^\p{Script=Bengali}+ 2057$/u);
+    expect(makeFormatter("NONE", "bn-u-nu-latn", "bn").money(20000000)).toBe("2,00,000.00");
   });
 
   it("says how often a payment falls due, and that a loan paid back in one go is paid once", () => {

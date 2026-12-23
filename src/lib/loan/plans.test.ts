@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { extraToFinishBy, whatPays } from "./aim";
 import { buildSchedule, type LoanSpec } from "./engine";
-import { monthsOf, refinance } from "./refinance";
+import { refinance } from "./refinance";
 import { rateOn, rise, shifted } from "./rise";
 import { sensitivity } from "./sensitivity";
 
@@ -190,12 +190,6 @@ describe("refinancing", () => {
     expect(refinance(falling, base, { from: "2025-01-01", rate: 6, periods: null, costs: 0, addCosts: false })).toMatchObject({ made: 0, owed: 1200_00, date: "2026-01-01" });
     expect(refinance(falling, base, { from: "2027-01-01", rate: 6, periods: 12, costs: 0, addCosts: false })).toBeNull();
     expect(refinance(falling, base, { from: "2029-01-01", rate: 6, periods: 12, costs: 0, addCosts: false })).toBeNull();
-  });
-
-  it("turns payments into whole months", () => {
-    expect(monthsOf(14, { frequency: "monthly" })).toBe(14);
-    expect(monthsOf(27, { frequency: "biweekly" })).toBe(13);
-    expect(monthsOf(2, { frequency: "quarterly" })).toBe(6);
   });
 });
 

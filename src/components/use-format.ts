@@ -16,6 +16,7 @@ export function useFormat(currency = "NONE", format = "auto"): Formatter {
     () => navigator.language,
     () => "en-US",
   );
-  const numbers = format === "browser" || (format === "auto" && words === "en") ? browser : format === "auto" ? words : format;
+  // The digits 0 to 9, because the counts and years in the texts are written with them. Bengali has its own as well.
+  const numbers = format === "browser" || (format === "auto" && words === "en") ? browser : format === "auto" ? `${words}-u-nu-latn` : format;
   return useMemo(() => makeFormatter(currency, numbers, words), [currency, numbers, words]);
 }

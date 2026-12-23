@@ -101,7 +101,7 @@ function safeLocale(locale: string): string | undefined {
 export function makeFormatter(currency: string, locale: string, words?: string): Formatter {
   const loc = safeLocale(locale);
   const own = new Intl.NumberFormat(loc).resolvedOptions().locale;
-  const spoken = !words || own.split("-")[0] === words ? loc : words === "en" ? "en-GB" : words;
+  const spoken = !words || own.split("-")[0] === words ? loc : words === "en" ? "en-GB" : `${words}-u-nu-latn`;
   const plain = currency === "NONE";
   let base: Intl.NumberFormat;
   try {
@@ -229,12 +229,6 @@ export function readNumber(text: string, decimal: string, allowGrouping = true, 
   return negative ? -value : value;
 }
 
-/** The number, or null for anything that is none yet. */
-export function parseNumber(text: string, decimal: string, allowGrouping = true, digits = 2): number | null {
-  const found = readNumber(text, decimal, allowGrouping, digits);
-  return found === "unfinished" ? null : found;
-}
-
 export const FREQUENCY_LABELS: Record<Frequency, { label: string; noun: string; per: string }> = {
   monthly: { label: "Monthly", noun: "month", per: "per month" },
   semimonthly: { label: "Semi-monthly (24 a year)", noun: "half-month", per: "per half-month" },
@@ -278,10 +272,6 @@ export function describeMonths(totalMonths: number): string {
 
 export function paymentCount(count: number): string {
   return plural(count, "{count} payment", "{count} payments");
-}
-
-export function fewerPayments(count: number): string {
-  return plural(count, "{count} fewer payment", "{count} fewer payments");
 }
 
 export function termWithPayments(periods: number, frequency: Frequency): string {

@@ -345,6 +345,7 @@ svg {
 }
 .brand {
   display: inline-flex;
+  flex: none;
   min-height: 44px;
   align-items: center;
   gap: 10px;
@@ -352,6 +353,7 @@ svg {
   font-weight: 700;
   letter-spacing: -0.02em;
   text-decoration: none;
+  white-space: nowrap;
 }
 .brand img {
   display: block;
@@ -427,23 +429,31 @@ svg {
   background: var(--ground-2);
 }
 .page-menu .page-menu-design {
+  display: none;
   border-block-start: 1px solid var(--ground-2);
   margin-block-start: 8px;
 }
-@media (max-width: 860px) {
-  .top {
-    gap: 4px;
-    padding-inline: 14px 8px;
-  }
+@media (max-width: 959px) {
   .top-pages {
     display: none;
   }
   .page-menu-button {
     display: inline-grid;
   }
-  /* On a phone the change of the design stands in the menu. */
+}
+@media (max-width: 860px) {
+  .top {
+    gap: 4px;
+    padding-inline: 14px 8px;
+  }
+}
+/* On a phone the change of the design stands in the menu. */
+@media (max-width: 720px) {
   .top .ld-lang.ld-design {
     display: none;
+  }
+  .page-menu .page-menu-design {
+    display: flex;
   }
   .top .ld-lang {
     min-width: 40px;

@@ -1,4 +1,3 @@
-import { PERIODS_PER_YEAR } from "./dates";
 import { buildSchedule, type LoanSpec, type Schedule } from "./engine";
 
 export interface Switch {
@@ -81,6 +80,3 @@ export function refinance(spec: LoanSpec, base: Schedule, plan: Switch): Refinan
 
   return { date, made, owed, spec: next, next: schedule, oldPayment: rest[0].payment, newPayment: schedule.rows[0].payment, saves: ahead, pays, until };
 }
-
-/** Payments as whole months, for "after 14 months". */
-export const monthsOf = (count: number, spec: Pick<LoanSpec, "frequency">): number => Math.ceil((count * 12) / PERIODS_PER_YEAR[spec.frequency]);
