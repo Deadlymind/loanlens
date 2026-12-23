@@ -105,7 +105,7 @@ function measure(): Seen {
     const b = row.getBoundingClientRect();
     if (a.right > b.right + 2 || a.left < b.left - 2) near.push(`“${name(e)}” hangs out by ${Math.round(Math.max(a.right - b.right, b.left - a.left))} px`);
   }
-  return { wide, what, torn: [...new Set(torn)], over: [...new Set(over)], near: [...new Set(near)].slice(0, 6) };
+  return { wide, what, torn: [...new Set(torn)], over: [...new Set(over)], near: near.slice(0, 60) };
 }
 
 /** Runs in the page: buttons, links and fields on which something else lies, wherever they are scrolled to. */
@@ -234,6 +234,8 @@ async function visit(browser: Browser, route: string, design: Design): Promise<{
   page.on("dialog", (dialog) => dialog.dismiss().catch(() => undefined));
   await page.goto(`${route}?look=${design}&lang=en`);
   await page.waitForFunction(() => document.documentElement.lang === "en");
+  // Only where things come to rest counts, not where they are on their way when the window changes.
+  await page.addStyleTag({ content: "*, ::before, ::after { transition-duration: 1ms !important; transition-delay: 0s !important; }" });
   await page.waitForTimeout(700);
   return { context, page };
 }

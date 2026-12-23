@@ -458,7 +458,7 @@ test("a rate that changes is in the answer, in the figures and beside another lo
   // 200,000 at 6% from January 2027 on and at 7% from 2030 on, over 30 years.
   await expect(answer(page)).toContainText("1,199.10 a month");
   await expect(answer(page)).toContainText("From February 2030 on the payment is 1,321.76.");
-  await expect(answer(page)).toContainText("The interest alone comes to 271,419.");
+  await expect(answer(page)).toContainText(/The interest alone comes to 271,419\u2060?\./);
   await expect(page.getByRole("region", { name: "What each rate change does" })).toContainText("1,321.76");
 
   // One point more from 2032 on, with the payment kept: the one of 2030, not the one from before.
