@@ -443,6 +443,15 @@
   }
 }
 @media (max-width: 560px) {
+  .rock-name span {
+    left: 9px;
+    font-size: 0.95rem;
+  }
+  @container (min-height: 78px) and (min-width: 80px) {
+    .rock-name span {
+      display: block;
+    }
+  }
   /* Four signs leave some of the mountain, and the walker, to be seen. */
   .end {
     --up: calc(22px + var(--row) * 1.42rem);

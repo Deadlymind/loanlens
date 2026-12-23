@@ -729,6 +729,19 @@ test.describe("on a phone", () => {
     }
   });
 
+  test("the walker does not stand on the word beside him when the page opens", async ({ page }) => {
+    const word = page.locator(".hero .of-interest span");
+    for (const language of ["en", "es", "uk"]) {
+      await begin(page, `/?lang=${language}`);
+      await calm(page);
+      for (const width of [390, 360]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect(word, `${language} at ${width} px`).toBeVisible();
+        expect(await meet(page.locator(".hero .walker"), word), `${language} at ${width} px`).toBe(false);
+      }
+    }
+  });
+
   test("billions stay inside the smallest phone", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await begin(page);

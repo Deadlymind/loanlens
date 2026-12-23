@@ -22,7 +22,8 @@ export function Hero({ basics, onChange, fmt }: { basics: Basics; onChange: (pat
   const { summary, schedule, base, notes } = resolved;
   const front = useMemo(() => profileOf(schedule, summary.principal, loan.startDate), [schedule, summary.principal, loan.startDate]);
   const behind = useMemo(() => (shrinks(summary) ? profileOf(base, summary.principal, loan.startDate) : null), [summary, base, loan.startDate]);
-  const [day, setDay] = useState(() => front.days[Math.round((front.days.length - 1) * 0.4)]);
+  // Far enough down that nobody stands on the word "Interest" on a phone.
+  const [day, setDay] = useState(() => front.days[Math.round((front.days.length - 1) * 0.43)]);
   const slider = reach(fromMinor(base.rows[0].payment, fmt.digits));
   const link = wayTo({ loans: [loan], currency: fmt.currency, format: "auto" });
   const saved = shrinks(summary) ? summary.saved : null;
