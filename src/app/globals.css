@@ -577,6 +577,7 @@ svg {
   font-weight: 620;
 }
 .in-text > input[role="spinbutton"] {
+  width: calc(var(--size) * 1ch + 0.95em);
   text-align: center;
 }
 .in-text > input[type="date"] {

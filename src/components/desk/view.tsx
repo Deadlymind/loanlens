@@ -90,7 +90,7 @@ export function View({ tool, resolved, error, others, rises, swap, day, onDay, o
   const saved = plain && shrinks(summary) ? summary.saved : null;
   // Somebody looks at a running loan from where it stands today.
   const [first, last] = [front.days[0], front.days[front.days.length - 1]];
-  const standing = today && dayOf(today) > first && dayOf(today) < last ? dayOf(today) : first + (last - first) * 0.3;
+  const standing = today && dayOf(today) > first && dayOf(today) < last ? dayOf(today) : first + (last - first) * 0.4;
 
   return (
     <Landscape

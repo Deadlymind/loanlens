@@ -128,7 +128,7 @@ export function NumberInText({ unit, ...props }: NumberProps & { unit?: ReactNod
   const { input, wrong, message, shown } = useNumber(props);
   return (
     <span className="in-text" data-wrong={wrong ? "" : undefined}>
-      <input {...input} style={{ width: `calc(${Math.max(1, [...shown].length)}ch + 0.45em)` }} />
+      <input {...input} style={{ "--size": Math.max(1, [...shown].length) } as React.CSSProperties} />
       {unit}
       <Wrong id={message} text={wrong} />
     </span>
