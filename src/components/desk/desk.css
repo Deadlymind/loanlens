@@ -856,6 +856,11 @@
 .swap .row {
   align-items: start;
 }
+@media (max-width: 639px) {
+  .swap .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .verdict {
   font-size: 1.28rem;
   letter-spacing: -0.01em;
@@ -918,13 +923,14 @@
 /* Compare */
 .compare {
   display: grid;
+  container: compare / inline-size;
   gap: 24px;
 }
 .compare td small {
   display: block;
 }
-/* Beside each other on a phone as well: the name of a line stands above its figures. */
-@media (max-width: 639px) {
+/* Beside each other where there is little room as well: the name of a line stands above its figures. */
+@container compare (max-width: 639px) {
   .desk .compare :is(table, thead, tbody, th, td) {
     display: block;
   }
@@ -946,9 +952,6 @@
   .desk .compare thead button {
     max-width: 100%;
   }
-  .swap .row {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .desk .compare tbody th {
     position: sticky;
     inset-inline-start: 0;
@@ -967,7 +970,7 @@
 }
 .compare thead button {
   overflow: hidden;
-  max-width: calc(560px / var(--loans));
+  max-width: calc(480px / var(--loans));
   min-height: 44px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -978,15 +981,16 @@
 .compare td[data-front] {
   background: var(--paper-2);
 }
-@media (min-width: 640px) {
+/* Four loans fit beside the names of the lines on a small laptop. */
+@container compare (min-width: 640px) {
   .desk .compare :is(th, td) {
-    padding-inline: 16px;
+    padding-inline: calc(26px - var(--loans) * 4px);
     vertical-align: top;
   }
   .desk .compare :is(th, td):first-child {
     position: sticky;
     z-index: 1;
-    min-width: 11em;
+    min-width: 9.5em;
     inset-inline-start: 0;
     background: var(--paper);
     white-space: normal;

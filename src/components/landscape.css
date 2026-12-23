@@ -432,6 +432,12 @@
   }
 }
 @media (max-width: 560px) {
+  /* Four signs leave some of the mountain, and the walker, to be seen. */
+  .end {
+    --up: calc(22px + var(--row) * 1.42rem);
+    max-width: 52vw;
+    font-size: 0.9rem;
+  }
   .year:nth-of-type(even) {
     display: none;
   }
