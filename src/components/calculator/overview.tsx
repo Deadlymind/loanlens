@@ -25,12 +25,13 @@ function sentence(template: string, values: Record<string, string | number>) {
 
 function Stat({ label, value, detail, explain }: { label: string; value: string; detail?: string; explain?: React.ReactNode }) {
   return (
-    <div className="rounded-xl border bg-card p-4">
+    <div className="@container rounded-xl border bg-card p-4">
       <dt className="flex items-center gap-1 text-[13px] text-muted-foreground">
         {label}
         {explain}
       </dt>
-      <dd className="figures mt-1 text-xl font-semibold tracking-tight sm:text-[22px]">{value}</dd>
+      {/* A large sum stays inside of its card on a small phone: the figures take their size from the card. */}
+      <dd className="figures mt-1 text-[clamp(14px,13.5cqw,1.25rem)] font-semibold tracking-tight sm:text-[22px]">{value}</dd>
       {detail && <dd translate="no" className="mt-0.5 text-xs text-muted-foreground">{detail}</dd>}
     </div>
   );
