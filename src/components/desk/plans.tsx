@@ -14,6 +14,7 @@ import { MAX_SCENARIOS, MAX_TERM_YEARS, newId, type Resolved, type Scenario } fr
 import { type Effect, sensitivity } from "@/lib/loan/sensitivity";
 import { around, often } from "@/lib/say";
 import { Choice, DateInText, NumberField, NumberInText, SelectInText } from "../fields";
+import { once } from "../once";
 import { Rich } from "../rich";
 import type { DeskState } from "./use-desk";
 
@@ -420,11 +421,11 @@ export function Refinancing({ state, resolved, found, today, fmt }: ToolProps & 
             className="quiet is-take"
             disabled={!beside || full}
             aria-describedby={!beside || full ? "swap-beside" : undefined}
-            onClick={() => {
+            onClick={once(() => {
               if (!beside) return;
               change((now) => ({ ...now, loans: [...now.loans, beside] }), "swap");
               undoable(t("The new loan stands beside this one as Loan {letter}", { letter: LETTERS[beside.slot] }));
-            }}
+            })}
           >
             {t("Put the new loan beside this one")}
           </button>

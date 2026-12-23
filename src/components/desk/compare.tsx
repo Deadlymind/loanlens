@@ -6,6 +6,7 @@ import { copyLoan, editLoan, removeLoan } from "@/lib/desk";
 import { describePeriods, type Formatter } from "@/lib/loan/format";
 import { MAX_SCENARIOS, type Resolved, type Scenario, type Unresolved } from "@/lib/loan/scenario";
 import { each, nameOf } from "@/lib/say";
+import { once } from "../once";
 import type { DeskState } from "./use-desk";
 
 interface Line {
@@ -21,7 +22,7 @@ const lines = (fmt: Formatter): Line[] => [
   { name: t("Interest rate"), show: (one) => fmt.percent(one.summary.rate), value: (one) => one.summary.rate, unit: "percent" },
   { name: t("Term"), show: (one) => describePeriods(one.summary.scheduledPeriods, one.scenario.frequency) },
   { name: t("Payment"), show: (one) => each(fmt.money(one.summary.payment), one), value: (one) => one.summary.payment, unit: "money" },
-  { name: t("With fees, charges and extras"), show: (one) => fmt.money(one.summary.outlayPerPeriod + one.schedule.rows[0].extra), value: (one) => one.summary.outlayPerPeriod + one.schedule.rows[0].extra, unit: "money" },
+  { name: t("With fees, charges and extras"), show: (one) => fmt.money(one.summary.outlayPerPeriod + one.spec.extraPerPeriod), value: (one) => one.summary.outlayPerPeriod + one.spec.extraPerPeriod, unit: "money" },
   { name: t("Last payment"), show: (one) => fmt.date(one.summary.payoffDate) },
   { name: t("Interest"), show: (one) => fmt.money(one.summary.totalInterest), value: (one) => one.summary.totalInterest, unit: "money" },
   { name: t("Fees"), show: (one) => fmt.money(one.summary.totalFees), value: (one) => one.summary.totalFees, unit: "money" },
@@ -125,12 +126,12 @@ export function Compare({ state, results, resolved, fmt }: { state: DeskState; r
           <p>{desk.loans.length > 1 ? t("Put another one beside them, like this loan but:") : t("One loan is on the desk. Put a second one beside it, like this one but:")}</p>
           <div className="add-ways">
             {variants(state.loan, resolved, fmt).map((one) => (
-              <button key={one.label} type="button" className="quiet is-take" onClick={() => add(one.patch)}>
+              <button key={one.label} type="button" className="quiet is-take" onClick={once(() => add(one.patch))}>
                 <Plus size={18} aria-hidden="true" />
                 {one.label}
               </button>
             ))}
-            <button type="button" className="quiet is-take" onClick={() => add({})}>
+            <button type="button" className="quiet is-take" onClick={once(() => add({}))}>
               <Plus size={18} aria-hidden="true" />
               {t("As a copy to change")}
             </button>

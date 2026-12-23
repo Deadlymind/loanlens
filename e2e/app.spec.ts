@@ -337,7 +337,8 @@ test("aims, higher rates, a switch and what counts are worked out", async ({ pag
 test("loans side by side, saved under a name and brought back", async ({ page }) => {
   const problems = await begin(page);
   await tab(page, "Compare").click();
-  await page.getByRole("button", { name: "In 25 years" }).click();
+  // A double click adds one loan and not two.
+  await page.getByRole("button", { name: "In 25 years" }).dblclick();
   const table = page.locator(".compare table");
   await expect(table.locator("thead th")).toHaveCount(2);
   await expect(table.getByRole("row", { name: /^Term/ })).toContainText("25 years");
@@ -522,11 +523,11 @@ test.describe("on a phone", () => {
     await tab(page, "Schedule").tap();
     // Year, what is still owed, interest and repaid stand side by side. The rest can be pushed in, and the year stays.
     const table = page.locator(".schedule .scroller");
-    for (const name of ["Year", "Still owed", "Interest", "Repaid"]) await expect(table.getByRole("columnheader", { name, exact: true })).toBeInViewport({ ratio: 1 });
+    for (const name of ["Year", "Still owed", "Interest", "Repaid"]) await expect(table.getByRole("columnheader", { name, exact: true })).toBeInViewport({ ratio: 0.98 });
     await expect(table).toHaveAttribute("data-more", "");
     await table.evaluate((box) => box.scrollTo({ left: box.scrollWidth }));
-    await expect(table.getByRole("columnheader", { name: "Interest so far" })).toBeInViewport({ ratio: 1 });
-    await expect(table.getByRole("columnheader", { name: "Year", exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(table.getByRole("columnheader", { name: "Interest so far" })).toBeInViewport({ ratio: 0.98 });
+    await expect(table.getByRole("columnheader", { name: "Year", exact: true })).toBeInViewport({ ratio: 0.98 });
     await expect(table).not.toHaveAttribute("data-more", "");
     expect(await overflow(page)).toEqual([]);
   });

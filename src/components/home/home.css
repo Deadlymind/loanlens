@@ -314,13 +314,13 @@
     height: 210px;
   }
   .bar h3 {
-    font-size: 1.05rem;
+    font-size: clamp(0.86rem, 4.3vw, 1.05rem);
   }
   .bar dl > div {
     display: block;
     padding-inline-start: 8px;
     border-inline-start-width: 4px;
-    font-size: 0.95rem;
+    font-size: clamp(0.84rem, 3.9vw, 0.95rem);
   }
 }
 

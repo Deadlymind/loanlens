@@ -6,6 +6,7 @@ import { copyLoan, removeLoan } from "@/lib/desk";
 import { MAX_SCENARIOS, type Resolved } from "@/lib/loan/scenario";
 import { nameOf } from "@/lib/say";
 import { Menu, MenuItem } from "../menu";
+import { once } from "../once";
 import { download, fileOf } from "./files";
 import type { DeskState } from "./use-desk";
 
@@ -45,10 +46,10 @@ export function Tabs({ state }: { state: DeskState }) {
           className="icon-button"
           aria-label={t("Add a copy of this loan")}
           title={t("Add a copy of this loan")}
-          onClick={() => {
+          onClick={once(() => {
             change(copyLoan, "copy");
             undoable(t("A loan was added"));
-          }}
+          })}
         >
           <Plus size={20} aria-hidden="true" />
         </button>
