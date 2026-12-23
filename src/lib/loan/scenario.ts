@@ -151,6 +151,8 @@ export interface Summary {
   payment: number;
   /** Interest-only loans: the payment once principal repayments start. Fixed principal: the last payment. */
   laterPayment: number | null;
+  /** The smallest and the largest payment. The last is left out, because it differs by some cents in every loan, except where each one is smaller than the one before. */
+  payments: { least: number; most: number };
   finalPayment: number;
   feePerPeriod: number;
   taxPerPeriod: number;
@@ -348,6 +350,12 @@ export function resolve(scenario: Scenario, digits: number): Resolved | Unresolv
   if (s.type === "interestOnly" && io > 0 && rows.length > io) laterPayment = rows[io].payment;
   if (s.type === "fixedPrincipal" && rows.length > 1) laterPayment = last.payment;
 
+  const payments = { least: first.payment, most: first.payment };
+  for (const { payment } of rows.slice(1, s.type === "fixedPrincipal" ? undefined : -1)) {
+    payments.least = Math.min(payments.least, payment);
+    payments.most = Math.max(payments.most, payment);
+  }
+
   const totalFees = upfrontFee + schedule.totals.fee;
   const baseLast = base.rows[base.rows.length - 1];
   const summary: Summary = {
@@ -358,6 +366,7 @@ export function resolve(scenario: Scenario, digits: number): Resolved | Unresolv
     periods: rows.length,
     payment: first.payment,
     laterPayment,
+    payments,
     finalPayment: last.payment,
     feePerPeriod: spec.feePerPeriod,
     taxPerPeriod: spec.taxPerPeriod,

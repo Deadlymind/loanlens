@@ -67,6 +67,7 @@ export function Workspace() {
   const fmt = useFormat(desk.currency, desk.format);
   const today = useToday();
   const root = useRef<HTMLDivElement>(null);
+  const words = useRef<HTMLDivElement>(null);
   const [day, setDay] = useState<number | null>(null);
   const [by, setBy] = useState<By>("year");
   const [open, setOpen] = useState<Sheet>(null);
@@ -132,8 +133,8 @@ export function Workspace() {
         <div className="view" data-old={error ? "" : undefined}>
           {shown ? (
             <>
-              <Answer resolved={shown} error={error} fmt={fmt} />
-              <View tool={panel} resolved={shown} error={error} others={others} rises={rises} swap={swap} day={day} onDay={setDay} next={upcoming} onExtra={(extra) => edit(extra, "flag")} fmt={fmt} />
+              <Answer words={words} resolved={shown} error={error} fmt={fmt} />
+              <View words={words} tool={panel} resolved={shown} error={error} others={others} rises={rises} swap={swap} day={day} onDay={setDay} next={upcoming} onExtra={(extra) => edit(extra, "flag")} fmt={fmt} />
             </>
           ) : (
             <p className="answer-more is-stuck" role="alert">

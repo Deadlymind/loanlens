@@ -74,6 +74,19 @@ export function nearest(profile: Profile, day: number): number {
   return day - profile.days[before] <= profile.days[after] - day ? before : after;
 }
 
+/**
+ * How far down the summit has to come, so that nobody on the way walks behind words that stand in the sky on the right.
+ * Going left to right the way only goes down, so the place to look at is where the words begin: `share` of the way along
+ * the ground. The rest is in pixels from the top: where the words end, how tall somebody is, and where the ground is.
+ */
+export function skyFor(profile: Profile, frame: Frame, { share, words, tall, ground }: { share: number; words: number; tall: number; ground: number }): number {
+  const height = wholeOf(profile, indexOn(profile, frame.from + share * (frame.to - frame.from))) / frame.top;
+  if (!(height > 0)) return 0;
+  const summit = (words + tall - (1 - height) * ground) / height;
+  // A mountain it remains, whatever is said above it.
+  return Math.round(Math.min(Math.max(0, summit), ground * 0.55));
+}
+
 type Amounts = (profile: Profile, index: number) => number;
 export const wholeOf: Amounts = (profile, index) => profile.balance[index] + profile.interest[index];
 export const loanOf: Amounts = (profile, index) => profile.balance[index];

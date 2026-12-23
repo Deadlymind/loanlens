@@ -25,7 +25,7 @@ export function factsOf(resolved: Resolved): Fact[] {
     { label: t("Annual interest rate %"), rate: s.rate },
     { label: t("Term"), text: termWithPayments(s.scheduledPeriods, scenario.frequency) },
     { label: t("Start date"), date: scenario.startDate },
-    { label: t("Payment frequency"), text: t(FREQUENCY_LABELS[scenario.frequency].label) },
+    { label: t("Payment frequency"), text: t(FREQUENCY_LABELS[scenario.frequency]) },
     { label: t("Compounding"), text: t(COMPOUNDING_LABELS[scenario.compounding]) },
     { label: t("Repayment type"), text: t(TYPE_LABELS[scenario.type]) },
     { label: t("Payment (principal and interest)"), minor: s.payment },
@@ -41,7 +41,7 @@ export function factsOf(resolved: Resolved): Fact[] {
   facts.push({ label: t("Interest for each {one} borrowed", { one: minorToPlain(10 ** digits, digits) }), rate: Math.round(s.interestRatio * 1e4) / 1e4 });
   if (s.effective) facts.push({ label: t("Effective annual cost % (estimate)"), rate: s.effective.effective }, { label: t("Nominal annual cost % (estimate)"), rate: s.effective.nominal });
   if (s.saved) facts.push({ label: t("Interest saved by extra payments"), minor: s.saved.interest }, { label: t("Payments saved by extra payments"), text: String(s.saved.periods) });
-  for (const event of schedule.rateEvents) facts.push({ label: t("Rate change"), date: event.effective }, { label: t("Rate after"), rate: event.toRate });
+  for (const event of schedule.rateEvents) facts.push({ label: t("Rate change"), date: event.effective }, { label: t("Rate after"), rate: event.toRate }, { label: t("Payment after"), minor: event.toPayment });
   facts.push({ label: t("Note"), text: t("Estimates for illustration only. Not financial advice or a lender's quote.") });
   return facts;
 }

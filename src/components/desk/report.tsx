@@ -7,7 +7,7 @@ import { factsOf } from "@/lib/loan/facts";
 import type { Formatter } from "@/lib/loan/format";
 import { profileOf } from "@/lib/loan/mountain";
 import type { Resolved } from "@/lib/loan/scenario";
-import { each, nameOf, noteText } from "@/lib/say";
+import { each, laterPayments, nameOf, noteText } from "@/lib/say";
 import { siteConfig } from "@/lib/site";
 import { arithmetic, leftOut } from "@/lib/terms";
 import { Drawing, frameOf, Rock } from "../landscape";
@@ -58,7 +58,7 @@ function Paper({ resolved, fmt }: { resolved: Resolved; fmt: Formatter }) {
         <h2 data-user-content={scenario.name ? "" : undefined}>{nameOf(scenario)}</h2>
         <p className="report-head">{each(fmt.money(summary.payment), resolved)}</p>
         <p>
-          <Outcome summary={summary} fmt={fmt} />
+          {laterPayments(resolved, fmt)} <Outcome summary={summary} fmt={fmt} />
         </p>
         {notes.map((note, index) => (
           <p key={`${note.kind}${index}`}>{noteText(note, fmt)}</p>

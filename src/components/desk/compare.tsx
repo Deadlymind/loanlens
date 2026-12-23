@@ -18,11 +18,15 @@ interface Line {
   unit?: "money" | "percent";
 }
 
-const lines = (fmt: Formatter): Line[] => [
+/** Also a last payment that repays most of the loan. The few cents by which others differ are not worth a word. */
+const highest = ({ summary }: Resolved): number => (summary.finalPayment > summary.payments.most * 1.5 ? summary.finalPayment : summary.payments.most);
+
+const lines = (fmt: Formatter, loans: readonly Resolved[]): Line[] => [
   { name: t("Loan amount"), show: (one) => fmt.money(one.summary.loanAmount), value: (one) => one.summary.loanAmount, unit: "money" },
   { name: t("Interest rate"), show: (one) => fmt.percent(one.summary.rate), value: (one) => one.summary.rate, unit: "percent" },
   { name: t("Term"), show: (one) => describePeriods(one.summary.scheduledPeriods, one.scenario.frequency) },
-  { name: t("Payment"), show: (one) => each(fmt.money(one.summary.payment), one), value: (one) => one.summary.payment, unit: "money" },
+  { name: loans.some(({ summary }) => summary.payments.least !== summary.payments.most) ? t("First payment") : t("Payment"), show: (one) => each(fmt.money(one.summary.payment), one), value: (one) => one.summary.payment, unit: "money" },
+  ...(loans.some((one) => highest(one) > one.summary.payment) ? [{ name: t("Highest payment"), show: (one: Resolved) => fmt.money(highest(one)), value: highest, unit: "money" as const }] : []),
   { name: t("With fees, charges and extras"), show: (one) => fmt.money(one.summary.outlayPerPeriod + one.spec.extraPerPeriod), value: (one) => one.summary.outlayPerPeriod + one.spec.extraPerPeriod, unit: "money" },
   { name: t("Last payment"), show: (one) => fmt.date(one.summary.payoffDate) },
   { name: t("Interest"), show: (one) => fmt.money(one.summary.totalInterest), value: (one) => one.summary.totalInterest, unit: "money" },
@@ -48,6 +52,7 @@ export function Compare({ state, results, resolved, fmt }: { state: DeskState; r
   const { desk, change, addCopy, show, undoable } = state;
   const first = results[0];
   const full = desk.loans.length >= MAX_SCENARIOS;
+  const rows = lines(fmt, results.filter((one): one is Resolved => one.ok));
   const difference = (line: Line, one: Resolved | Unresolved) => {
     if (!line.value || !first.ok || !one.ok || one === first) return null;
     const [mine, theirs] = [line.value(one), line.value(first)];
@@ -78,7 +83,7 @@ export function Compare({ state, results, resolved, fmt }: { state: DeskState; r
               </tr>
             </thead>
             <tbody role="rowgroup">
-              {lines(fmt).map((line) => (
+              {rows.map((line) => (
                 <tr key={line.name} role="row">
                   <th role="rowheader" scope="row">
                     {line.name}

@@ -45,7 +45,7 @@ Loans that are open or saved in the classic design open here as well, as a copy.
 
 ### Checked by another road
 
-The unit tests compare with published figures, with values worked out by hand and with a second way of calculating that shares no code with the app: whole numbers of any length, one plain loop. Among them:
+The unit tests compare with published figures, with values worked out by hand and with a second way of calculating that shares no code with the app: whole numbers of any length, one plain loop. Loans of every kind, drawn by lot, go through both, payment by payment (`src/lib/loan/random.test.ts`). Among the fixed ones:
 
 | Loan | Expected |
 | --- | --- |
@@ -53,6 +53,7 @@ The unit tests compare with published figures, with values worked out by hand an
 | the same with 200 extra each month | 252 payments, 702.08 at the end, 79,800.86 less interest |
 | the same, to be done in 20 years | 233.77 extra; 233.76 would take a month longer |
 | 18,500 at 7.9% over 6 years, running since April 2025, to be done by April 2029 | 233.69 extra from January 2027 on, 556.96 at the end, 1,220.11 less interest |
+| 200,000 at 6% over 30 years, 7% from the third year on, and what if one point more comes in the fifth while the payment stays | 1,324.81 stays, 521 payments instead of 360, 212,643.97 more interest |
 | 200,000 at 6% over 30 years, semi-monthly / bi-weekly / weekly / quarterly | 599.28 / 553.17 / 276.53 / 3,603.70 |
 | 100,000 at 6% compounded semi-annually over 25 years | 639.81 |
 | 200,000 at 6%, interest only for 5 of 30 years | 1,000.00, then 1,288.60 |

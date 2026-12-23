@@ -372,6 +372,56 @@ test("aims, higher rates, a switch and what counts are worked out", async ({ pag
   expect(problems).toEqual([]);
 });
 
+test("nobody walks behind the answer, however long it is", async ({ page }) => {
+  await begin(page);
+  await page.locator("summary", { hasText: "How it is repaid" }).click();
+  await page.locator(".choice label", { hasText: "Interest only at first" }).click();
+  await expect(answer(page)).toContainText("the payment is");
+  const walk = page.getByRole("slider", { name: "Walk along the loan" });
+  for (const [width, height] of [[1440, 900], [1280, 720], [1100, 900], [1000, 720]]) {
+    await page.setViewportSize({ width, height });
+    const steps = Number(await walk.getAttribute("max"));
+    for (let tenth = 0; tenth <= 10; tenth++) {
+      await walk.fill(String(Math.round((steps * tenth) / 10)));
+      const [words, walker] = [await page.locator(".answer-more").boundingBox(), await page.locator(".view .walker").boundingBox()];
+      if (!words || !walker) throw new Error("There is no answer or nobody on the way.");
+      const beside = walker.x + walker.width <= words.x;
+      expect(beside ? 0 : words.y + words.height - walker.y, `the walker below the answer at ${width} x ${height}, ${tenth * 10}% of the way`).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
+test("a rate that changes is in the answer, in the figures and beside another loan, and can rise once more", async ({ page }) => {
+  const problems = await begin(page);
+  await fill(page, "Extra with every payment", "0");
+  await page.locator("summary", { hasText: "Rate changes" }).click();
+  await page.getByRole("button", { name: "Add a rate change" }).click();
+  await page.locator(".dated li").first().getByLabel("Date").fill("2030-01-01");
+  await fill(page, "New rate", "7");
+  // 200,000 at 6% from January 2027 on and at 7% from 2030 on, over 30 years.
+  await expect(answer(page)).toContainText("1,199.10 a month");
+  await expect(answer(page)).toContainText("From February 2030 on the payment is 1,321.76.");
+  await expect(answer(page)).toContainText("The interest alone comes to 271,419.");
+  await expect(page.getByRole("region", { name: "What each rate change does" })).toContainText("1,321.76");
+
+  // One point more from 2032 on, with the payment kept: the one of 2030, not the one from before.
+  await tab(page, "If rates rise").click();
+  await page.getByLabel("Day on which the rate goes up").fill("2032-01-01");
+  await page.getByLabel("What stays the same").selectOption("payment");
+  const higher = page.locator(".rates tbody tr");
+  for (const text of ["8%", "1,321.76", "Nothing", "Jan 2068", "174,196.26"]) await expect(higher.nth(1)).toContainText(text);
+  await expect(higher.nth(3)).toContainText("Never");
+  await page.getByLabel("What stays the same").selectOption("end");
+  for (const text of ["8%", "1,443.39", "121.63", "Jan 2057", "36,486.86"]) await expect(higher.nth(1)).toContainText(text);
+
+  await tab(page, "Compare").click();
+  await page.getByRole("button", { name: "In 25 years" }).click();
+  const row = (name: string) => page.locator(".compare tbody tr", { hasText: name });
+  await expect(row("First payment")).toContainText("1,199.10 a month");
+  await expect(row("Highest payment")).toContainText("1,321.76");
+  expect(problems).toEqual([]);
+});
+
 test("loans side by side, saved under a name and brought back", async ({ page }) => {
   const problems = await begin(page);
   await tab(page, "Compare").click();

@@ -2,7 +2,7 @@
 import { locale, t } from "@/i18n";
 import { fileName, save, toast } from "@/kit";
 import { calendarFile, markOf, upcoming } from "@/lib/loan/calendar";
-import { type Formatter, FREQUENCY_LABELS } from "@/lib/loan/format";
+import type { Formatter } from "@/lib/loan/format";
 import type { Resolved } from "@/lib/loan/scenario";
 import { nameOf } from "@/lib/say";
 
@@ -51,7 +51,7 @@ export function calendarOf(resolved: Resolved, { from, count, remindDays, amount
   const { name } = loan.scenario;
   const { rows } = loan.schedule;
   // Two loans never share their entries, and the same loan replaces its own.
-  const mark = markOf(`${name} ${loan.scenario.startDate} ${loan.summary.loanAmount} ${FREQUENCY_LABELS[loan.scenario.frequency].noun}`);
+  const mark = markOf(`${name} ${loan.scenario.startDate} ${loan.summary.loanAmount} ${loan.scenario.frequency}`);
   const entries = upcoming(rows, from, count).map((row) => {
     const paid = fmt.money(row.payment + row.extra + row.fee + row.tax + row.insurance + row.other);
     return {

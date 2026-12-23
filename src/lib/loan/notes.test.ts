@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { each } from "../say";
+import { each, laterPayments } from "../say";
+import { factsOf } from "./facts";
 import { describePeriods, makeFormatter, readNumber } from "./format";
 import { defaultScenario, resolve, type Scenario } from "./scenario";
 
@@ -49,6 +50,42 @@ describe("nothing is dropped or distorted without a word", () => {
     expect(kinds({ rateChanges: [{ id: "a", date: "2056-12-01", rate: 7 }] })).toEqual([]);
     expect(kinds({ rateChanges: [{ id: "a", date: "2056-12-02", rate: 7 }] })).toEqual(["rateAfterEnd"]);
     expect(kinds({ extraPeriod: 100, extraFrom: "2058-01-01" })).toEqual(["extraAfterEnd"]);
+  });
+});
+
+describe("what becomes of the payment", () => {
+  const seven = { id: "a", date: "2030-01-01", rate: 7 };
+  const later = (over: Partial<Scenario>) => laterPayments(loan(over), makeFormatter("NONE", "en-US", "en"));
+
+  // The figures come from the second calculation, in whole cents and exact fractions.
+  it("says from when on it is another one", () => {
+    expect(later({ rateChanges: [seven] })).toBe("From February 2030 on the payment is 1,321.76.");
+    expect(later({ type: "interestOnly", ioYears: 5, ioMonths: 0 })).toBe("From February 2032 on the payment is 1,288.60.");
+    expect(later({ type: "fixedPrincipal", termYears: 10 })).toBe("The payment falls to 1,674.60 by the end.");
+    expect(later({ type: "interestOnly", termYears: 1, ioYears: 0, ioMonths: 11 })).toBe("The last payment is 201,000.00.");
+  });
+
+  it("says between which amounts it lies when it changes more than once", () => {
+    expect(later({ rateChanges: [seven, { id: "b", date: "2035-01-01", rate: 4.5 }] })).toBe("Over time the payment lies between 1,062.12 and 1,321.76.");
+    expect(later({ type: "interestOnly", ioYears: 5, ioMonths: 0, rateChanges: [seven] })).toBe("Over time the payment lies between 1,000.00 and 1,413.56.");
+    // 1,666.67 of principal each time: the last one bears 3% on 1,666.27 for a month, the first at 12% bears 1% on 180,000.
+    const twice = [{ id: "a", date: "2028-01-01", rate: 12 }, { id: "b", date: "2030-01-01", rate: 3 }];
+    expect(later({ type: "fixedPrincipal", termYears: 10, rateChanges: twice })).toBe("Over time the payment lies between 1,670.44 and 3,466.67.");
+  });
+
+  it("does not say that it falls when a higher rate lifts it first", () => {
+    // 2,666.67 at first, 3,466.67 once the rate has doubled, 1,682.93 at the end.
+    const doubled = { type: "fixedPrincipal", termYears: 10, rateChanges: [{ id: "a", date: "2028-01-01", rate: 12 }] } as const;
+    expect(loan({ ...doubled, rateChanges: [...doubled.rateChanges] }).summary.payments).toEqual({ least: 1682_93, most: 3466_67 });
+    expect(later({ ...doubled, rateChanges: [...doubled.rateChanges] })).toBe("From February 2028 on the payment is 3,466.67. The payment falls to 1,682.93 by the end.");
+  });
+
+  it("says nothing when it stays", () => {
+    for (const same of [{}, { extraPeriod: 200 }, { termYears: 0, termMonths: 1 }, { rateChanges: [seven], onRateChange: "end" as const }]) expect(later(same)).toBe("");
+  });
+
+  it("stands in the workbook and on paper as well", () => {
+    expect(factsOf(loan({ rateChanges: [seven] }))).toContainEqual({ label: "Payment after", minor: 1321_76 });
   });
 });
 

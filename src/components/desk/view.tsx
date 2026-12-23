@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from "react";
+import { type RefObject, useMemo } from "react";
 import { t } from "@/i18n";
 import type { Tool } from "@/lib/desk";
 import { finishOf } from "@/lib/finish";
@@ -8,20 +8,19 @@ import { ahead, dayOf, indexOn, type Profile, profileOf } from "@/lib/loan/mount
 import type { Refinance } from "@/lib/loan/refinance";
 import type { Rise } from "@/lib/loan/rise";
 import type { Resolved, Scenario } from "@/lib/loan/scenario";
-import { each, nameOf } from "@/lib/say";
+import { each, laterPayments, nameOf } from "@/lib/say";
 import { Landscape, type Ridge } from "../landscape";
 import { Outcome, shrinks } from "../outcome";
 import { Rich } from "../rich";
 import { useToday } from "../use-today";
 
 /** What was asked, answered in large figures, and what the loan comes to. */
-export function Answer({ resolved, error, fmt }: { resolved: Resolved; error: string; fmt: Formatter }) {
-  const { summary, scenario, schedule, spec, solved } = resolved;
+export function Answer({ words, resolved, error, fmt }: { words: RefObject<HTMLDivElement | null>; resolved: Resolved; error: string; fmt: Formatter }) {
+  const { summary, scenario, solved } = resolved;
   const big = (text: string) => <b>{text}</b>;
   const payment = <Rich text={each("{amount}", resolved)} parts={{ amount: big(fmt.money(summary.payment)) }} />;
-  const later = summary.laterPayment;
   return (
-    <div className="answer" data-old={error ? "" : undefined}>
+    <div className="answer" ref={words} data-old={error ? "" : undefined}>
       <p className="answer-head">
         {solved.kind === "payment" ? payment : null}
         {solved.kind === "amount" ? <Rich text={t("{amount} can be borrowed")} parts={{ amount: big(fmt.money(summary.loanAmount)) }} /> : null}
@@ -34,8 +33,7 @@ export function Answer({ resolved, error, fmt }: { resolved: Resolved; error: st
         ) : (
           <>
             {solved.kind === "amount" && solved.price ? `${t("With the deposit that is a price of {price}.", { price: fmt.money(solved.price) })} ` : null}
-            {later !== null && scenario.type === "interestOnly" ? `${t("From {date} on it is {payment}.", { date: fmt.month(schedule.rows[spec.interestOnlyPeriods].date), payment: fmt.money(later) })} ` : null}
-            {later !== null && scenario.type === "fixedPrincipal" ? `${t("It falls to {payment} by the end.", { payment: fmt.money(later) })} ` : null}
+            {`${laterPayments(resolved, fmt)} `}
             <Outcome summary={summary} fmt={fmt} />
           </>
         )}
@@ -47,6 +45,8 @@ export function Answer({ resolved, error, fmt }: { resolved: Resolved; error: st
 export const mountainOf = (resolved: Resolved): Profile => profileOf(resolved.schedule, resolved.summary.principal, resolved.scenario.startDate);
 
 interface ViewProps {
+  /** The answer above the mountain. */
+  words: RefObject<HTMLDivElement | null>;
   tool: Tool;
   resolved: Resolved;
   /** Why the loan as it stands now cannot be worked out. The last mountain then stays, pale. */
@@ -64,7 +64,7 @@ interface ViewProps {
 }
 
 /** The mountain of the loan in front. What a tool tries out is drawn around it. */
-export function View({ tool, resolved, error, others, rises, swap, day, onDay, next, onExtra, fmt }: ViewProps) {
+export function View({ words, tool, resolved, error, others, rises, swap, day, onDay, next, onExtra, fmt }: ViewProps) {
   const { schedule, base, summary, scenario } = resolved;
   const today = useToday();
   const front = useMemo(() => mountainOf(resolved), [resolved]);
@@ -97,6 +97,7 @@ export function View({ tool, resolved, error, others, rises, swap, day, onDay, n
   return (
     <Landscape
       className="view-land"
+      words={words}
       front={front}
       name={tool === "swap" ? t("Old loan") : nameOf(scenario)}
       own={tool !== "swap" && scenario.name !== ""}

@@ -105,9 +105,9 @@
   position: relative;
   min-width: 0;
 }
-/* Somebody who stands at the very top still has the sky above his head. */
+/* Somebody who stands at the very top still has the sky above his head, and so has everybody below the answer. */
 .view-land {
-  --from-top: 58px;
+  --from-top: max(58px, var(--sky-room, 0px));
 }
 .view[data-old] :is(.drawing, .walks, .plumb, .rock-name, .spared, .freed) {
   opacity: 0.4;
@@ -1302,7 +1302,7 @@
 /* On a low screen the answer keeps to two short lines, so that the mountain below it stays a mountain. */
 @media (min-width: 960px) and (max-height: 800px) {
   .view-land {
-    --from-top: 60px;
+    --from-top: max(60px, var(--sky-room, 0px));
   }
   .view-land .walker {
     transform: scale(0.8);

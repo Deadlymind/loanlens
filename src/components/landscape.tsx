@@ -1,9 +1,9 @@
 "use client";
-import { type CSSProperties, type KeyboardEvent, memo, type PointerEvent, type ReactNode, useMemo } from "react";
+import { type CSSProperties, type KeyboardEvent, memo, type PointerEvent, type ReactNode, type RefObject, useLayoutEffect, useMemo, useRef } from "react";
 import { t } from "@/i18n";
 import type { Frequency } from "@/lib/loan/dates";
 import type { Formatter } from "@/lib/loan/format";
-import { acrossOf, bodyPath, capPath, dayOf, edgePath, facetsOf, foldsOf, type Frame, heightOf, isoOf, levelsOf, loanOf, marksOf, nearest, type Profile, wholeOf } from "@/lib/loan/mountain";
+import { acrossOf, bodyPath, capPath, dayOf, edgePath, facetsOf, foldsOf, type Frame, heightOf, isoOf, levelsOf, loanOf, marksOf, nearest, type Profile, skyFor, wholeOf } from "@/lib/loan/mountain";
 import { sooner } from "@/lib/say";
 import { useLocale } from "@/use-locale";
 import "./landscape.css";
@@ -206,6 +206,29 @@ function Ends({ ends, frame, fmt }: { ends: readonly End[]; frame: Frame; fmt: F
   });
 }
 
+/** Words that stand in the sky push the summit down where somebody would walk behind them. */
+function useSky(words: RefObject<HTMLElement | null> | undefined, front: Profile, frame: Frame) {
+  const plot = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const [here, above] = [plot.current, words?.current];
+    const [land, walker] = [here?.parentElement, here?.querySelector(".walker")];
+    if (!here || !above || !land || !walker) return;
+    const make = () => {
+      const [box, text, person] = [here, above.lastElementChild ?? above, walker].map((one) => one.getBoundingClientRect());
+      const { top } = land.getBoundingClientRect();
+      const inTheSky = box.width > 0 && getComputedStyle(above).position === "absolute";
+      const share = (text.left - person.width / 2 - box.left) / box.width;
+      land.style.setProperty("--sky-room", inTheSky ? `${skyFor(front, frame, { share, words: text.bottom - top, tall: person.height, ground: box.bottom - top })}px` : "0px");
+    };
+    make();
+    const watch = new ResizeObserver(make);
+    watch.observe(land);
+    watch.observe(above);
+    return () => watch.disconnect();
+  }, [words, front, frame]);
+  return plot;
+}
+
 interface LandscapeProps {
   /** The loan somebody walks along. */
   front: Profile;
@@ -224,6 +247,8 @@ interface LandscapeProps {
   finish?: FinishProps;
   /** What the extra payments save: whole months, and an amount already written out. */
   saved?: { months: number; interest: string } | null;
+  /** What stands in the sky on the right. */
+  words?: RefObject<HTMLElement | null>;
   /** Names on the rock itself. Off where other mountains stand in front of it. */
   names?: boolean;
   /** Today, where the loan is already running. */
@@ -233,9 +258,10 @@ interface LandscapeProps {
 }
 
 /** The loan as a landscape: time along the ground, what is still to be paid as height, and somebody walking down. */
-export function Landscape({ front, name = "", own = false, frequency, fmt, behind = null, ridges = noRidges, day, onDay, finish, saved = null, names = true, today = "", className = "", children }: LandscapeProps) {
+export function Landscape({ front, name = "", own = false, frequency, fmt, behind = null, ridges = noRidges, day, onDay, finish, saved = null, words, names = true, today = "", className = "", children }: LandscapeProps) {
   useLocale();
   const frame = useMemo(() => frameOf([front, ...(behind ? [behind] : []), ...ridges.map((ridge) => ridge.profile)]), [front, behind, ridges]);
+  const plot = useSky(words, front, frame);
   const last = front.days.length - 1;
   const at = nearest(front, day);
   const across = acrossPercent(front.days[at], frame);
@@ -271,7 +297,7 @@ export function Landscape({ front, name = "", own = false, frequency, fmt, behin
 
   return (
     <div className={`land ${className}`}>
-      <div className="plot" data-from={frame.from} data-to={frame.to} onPointerDown={walk} onPointerMove={walk}>
+      <div className="plot" ref={plot} data-from={frame.from} data-to={frame.to} onPointerDown={walk} onPointerMove={walk}>
         <div className="levels" aria-hidden="true">
           {levels.map(({ level, words }) => (
             <span key={level} style={{ bottom: `${upPercent(level, frame)}%` }}>

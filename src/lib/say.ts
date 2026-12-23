@@ -24,6 +24,32 @@ export function each(amount: string, { summary, scenario }: Pick<Resolved, "summ
   }
 }
 
+/** What becomes of the payment later on. Empty when it stays as it is. */
+export function laterPayments({ summary, scenario, schedule, spec }: Pick<Resolved, "summary" | "scenario" | "schedule" | "spec">, fmt: Formatter): string {
+  const { rows, rateEvents } = schedule;
+  const { payment, laterPayment, payments } = summary;
+  const falls = scenario.type === "fixedPrincipal" && laterPayment !== null ? t("The payment falls to {payment} by the end.", { payment: fmt.money(laterPayment) }) : "";
+  // A lower rate only makes it fall faster.
+  if (falls && payments.most === payment) return falls;
+
+  // The payments from which on it is another one. The last of all is no new one, unless it is the only one that repays.
+  const turns = new Set(rateEvents.filter((event) => event.toPayment !== event.fromPayment).map((event) => event.period));
+  if (scenario.type === "interestOnly" && laterPayment !== null) turns.add(spec.interestOnlyPeriods + 1);
+  const whole = scenario.type === "interestOnly" && spec.interestOnlyPeriods + 1 === rows.length;
+  turns.delete(1);
+  turns.delete(rows.length);
+
+  const [turn] = turns;
+  const said: string[] = [];
+  if (turns.size > 1) said.push(t("Over time the payment lies between {least} and {most}.", { least: fmt.money(payments.least), most: fmt.money(payments.most) }));
+  else {
+    if (turn) said.push(t("From {date} on the payment is {payment}.", { date: fmt.month(rows[turn - 1].date), payment: fmt.money(rows[turn - 1].payment) }));
+    if (falls) said.push(falls);
+  }
+  if (whole && rows.length > 1) said.push(t("The last payment is {payment}.", { payment: fmt.money(summary.finalPayment) }));
+  return said.join(" ");
+}
+
 export const sooner = (months: number): string => t("{time} sooner", { time: describeMonths(months) });
 
 /** What is worth knowing about a result, in one sentence each. */

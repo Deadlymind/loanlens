@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acrossOf, bodyPath, capPath, dayOf, edgePath, facetsOf, foldsOf, heightOf, indexOn, levelsOf, loanOf, marksOf, nearest, outline, profileOf, wholeOf } from "./mountain";
+import { acrossOf, bodyPath, capPath, dayOf, edgePath, facetsOf, foldsOf, heightOf, indexOn, levelsOf, loanOf, marksOf, nearest, outline, profileOf, skyFor, wholeOf } from "./mountain";
 import { defaultScenario, resolve, type Scenario } from "./scenario";
 
 const loan = (over: Partial<Scenario> = {}) => {
@@ -60,6 +60,21 @@ describe("the mountain", () => {
     expect(nearest(whole, dayOf("2027-02-28"))).toBe(2);
     expect(nearest(whole, dayOf("1999-01-01"))).toBe(0);
     expect(nearest(whole, dayOf("2100-01-01"))).toBe(360);
+  });
+
+  it("comes down far enough for somebody to pass below words in the sky", () => {
+    // Without interest the way goes straight down: half way along it is half as high.
+    const whole = profile({ rate: 0, termYears: 10 });
+    const frame = { from: whole.days[0], to: whole.days[120], top: whole.top };
+    const sky = (words: number, share = 0.5) => skyFor(whole, frame, { share, words, tall: 50, ground: 300 });
+    // With the summit at 120 px the way is at 120 + 180 ÷ 2 = 210 px there, 50 px below the words.
+    expect(sky(160)).toBe(120);
+    expect(sky(100)).toBe(0);
+    // Words that begin before the loan does stand above the summit.
+    expect(sky(80, -0.2)).toBe(130);
+    // More than half of the height always stays, and nothing has to go where the loan is over.
+    expect(sky(290)).toBe(165);
+    expect(skyFor(whole, { ...frame, to: frame.to * 2 }, { share: 0.9, words: 280, tall: 50, ground: 300 })).toBe(0);
   });
 
   it("puts round amounts and years where there is room for them", () => {

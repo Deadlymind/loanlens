@@ -229,12 +229,12 @@ export function readNumber(text: string, decimal: string, allowGrouping = true, 
   return negative ? -value : value;
 }
 
-export const FREQUENCY_LABELS: Record<Frequency, { label: string; noun: string; per: string }> = {
-  monthly: { label: "Monthly", noun: "month", per: "per month" },
-  semimonthly: { label: "Semi-monthly (24 a year)", noun: "half-month", per: "per half-month" },
-  biweekly: { label: "Bi-weekly (every 2 weeks)", noun: "fortnight", per: "every two weeks" },
-  weekly: { label: "Weekly", noun: "week", per: "per week" },
-  quarterly: { label: "Quarterly", noun: "quarter", per: "per quarter" },
+export const FREQUENCY_LABELS: Record<Frequency, string> = {
+  monthly: "Monthly",
+  semimonthly: "Semi-monthly (24 a year)",
+  biweekly: "Bi-weekly (every 2 weeks)",
+  weekly: "Weekly",
+  quarterly: "Quarterly",
 };
 
 export const TYPE_LABELS: Record<RepaymentType, string> = { standard: "Equal payments", interestOnly: "Interest only at first", fixedPrincipal: "Equal repayments" };
