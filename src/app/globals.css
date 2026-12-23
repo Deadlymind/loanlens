@@ -226,3 +226,19 @@ html:not([lang="en"]) button.min-w-0.flex-1.rounded-md {
     font-size: 12px;
   }
 }
+
+/* A sum with "USD" behind it stays in one line. */
+@media (max-width: 345px) {
+  html:not([lang="en"]) p.figures.text-4xl {
+    font-size: 1.75rem;
+  }
+  html:not([lang="en"]) dt.flex.items-center.gap-1 {
+    font-size: 12.5px;
+    letter-spacing: -0.01em;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1180px) {
+  html:not([lang="en"]) dd.mt-1.text-2xl {
+    font-size: 1.15rem;
+  }
+}
