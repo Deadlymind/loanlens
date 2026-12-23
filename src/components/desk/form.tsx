@@ -11,6 +11,7 @@ import { fromMinor } from "@/lib/loan/money";
 import { defaultScenario, MAX_DATED, MAX_NAME, MAX_TERM_YEARS, newId, type Resolved, type Scenario, type SolveFor, type Unresolved } from "@/lib/loan/scenario";
 import { around, nameOf, noteText, often } from "@/lib/say";
 import { Choice, DateField, DateInText, NumberField, NumberInText, SelectField, SelectInText, Wedge } from "../fields";
+import { once } from "../once";
 import { Rich } from "../rich";
 import type { DeskState } from "./use-desk";
 
@@ -131,13 +132,13 @@ function Dated<T extends { id: string; date: string }>({ items, empty, add, addL
           <li key={item.id}>
             <DateField label={t("Date")} value={item.date} onChange={(date) => onDate(item, date)} />
             {children(item)}
-            <button type="button" className="icon-button" aria-label={t("Remove")} title={t("Remove")} onClick={() => onRemove(item)}>
+            <button type="button" className="icon-button" aria-label={t("Remove")} title={t("Remove")} onClick={once(() => onRemove(item))}>
               <X size={18} aria-hidden="true" />
             </button>
           </li>
         ))}
       </ul>
-      <button type="button" className="quiet" onClick={add} disabled={isFull} aria-describedby={isFull ? why : undefined}>
+      <button type="button" className="quiet" onClick={once(add)} disabled={isFull} aria-describedby={isFull ? why : undefined}>
         <Plus size={18} aria-hidden="true" />
         {addLabel}
       </button>
@@ -385,7 +386,7 @@ export function Form({ state, result, shown, next, fmt }: { state: DeskState; re
         type="button"
         className="quiet"
         onClick={() => {
-          change((now) => ({ ...now, loans: now.loans.map((one, index) => (index === now.active ? { ...defaultScenario("", one.startDate), id: one.id, slot: one.slot } : one)) }), "blank");
+          change((now) => ({ ...now, loans: now.loans.map((one, index) => (index === now.active ? { ...defaultScenario("", one.startDate), id: one.id, slot: one.slot } : one)) }));
           undoable(t("This loan starts afresh"));
         }}
       >

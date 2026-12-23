@@ -294,7 +294,7 @@ export function Landscape({ front, name = "", own = false, frequency, fmt, behin
         {behind && saved ? (
           <>
             <div className="spared" style={{ left: `${start}%`, bottom: `${upPercent(front.top, frame)}%`, height: `${upPercent(behind.top - front.top, frame)}%` }}>
-              <span>{t("{amount} less", { amount: saved.interest })}</span>
+              {across - start > 19 ? <span>{t("{amount} less", { amount: saved.interest })}</span> : null}
             </div>
             <Freed from={end} to={acrossPercent(behind.days[behind.days.length - 1], frame)} months={saved.months} />
           </>

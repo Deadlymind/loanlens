@@ -2,7 +2,7 @@
 import { CalendarDays, Download, FileSpreadsheet, FileText, FolderOpen, Link2, Plus, Printer, Redo2, Undo2, X } from "lucide-react";
 import { t } from "@/i18n";
 import { SendMenu } from "@/kit";
-import { copyLoan, removeLoan } from "@/lib/desk";
+import { removeLoan } from "@/lib/desk";
 import { MAX_SCENARIOS, type Resolved } from "@/lib/loan/scenario";
 import { nameOf } from "@/lib/say";
 import { Menu, MenuItem } from "../menu";
@@ -12,7 +12,7 @@ import type { DeskState } from "./use-desk";
 
 /** The loans on the desk, one tab each. */
 export function Tabs({ state }: { state: DeskState }) {
-  const { desk, change, show, undoable } = state;
+  const { desk, change, addCopy, show, undoable } = state;
   return (
     <div className="loans" role="group" aria-label={t("Loans on the desk")}>
       {desk.loans.map((loan, index) => {
@@ -21,7 +21,7 @@ export function Tabs({ state }: { state: DeskState }) {
           // A short name stays whole, the longer ones give way.
           <span key={loan.id} className="loan-tab" data-front={front ? "" : undefined} data-short={[...nameOf(loan)].length < 12 ? "" : undefined}>
             <button type="button" aria-pressed={front} data-user-content={loan.name ? "" : undefined} onClick={() => show(index)}>
-              {nameOf(loan)}
+              <span dir="auto">{nameOf(loan)}</span>
             </button>
             {front && desk.loans.length > 1 ? (
               <button
@@ -29,10 +29,10 @@ export function Tabs({ state }: { state: DeskState }) {
                 className="loan-off"
                 aria-label={t("Remove {name}", { name: nameOf(loan) })}
                 title={t("Remove {name}", { name: nameOf(loan) })}
-                onClick={() => {
-                  change((now) => removeLoan(now, index), "remove");
+                onClick={once(() => {
+                  change((now) => removeLoan(now, index));
                   undoable(t("{name} was removed", { name: nameOf(loan) }));
-                }}
+                })}
               >
                 <X size={16} aria-hidden="true" />
               </button>
@@ -46,10 +46,7 @@ export function Tabs({ state }: { state: DeskState }) {
           className="icon-button"
           aria-label={t("Add a copy of this loan")}
           title={t("Add a copy of this loan")}
-          onClick={once(() => {
-            change(copyLoan, "copy");
-            undoable(t("A loan was added"));
-          })}
+          onClick={once(() => addCopy())}
         >
           <Plus size={20} aria-hidden="true" />
         </button>

@@ -43,15 +43,20 @@
   background: var(--paper);
 }
 .loan-tab > button:first-child {
-  overflow: hidden;
+  display: flex;
   min-width: 0;
   flex-shrink: 1;
+  align-items: center;
   height: 44px;
-  padding: 0 8px 0 16px;
+  padding-block: 0;
   padding-inline: 16px 18px;
   border: 0;
   background: none;
   font-weight: 540;
+}
+.loan-tab > button > span {
+  overflow: hidden;
+  min-width: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1223,7 +1228,7 @@
     flex-shrink: 0;
   }
   .form .choice label {
-    padding-inline: 10px;
+    padding-inline: 7px;
   }
   .actions {
     flex: 1 0 auto;

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { t } from "@/i18n";
 import { wayTo } from "@/lib/desk";
 import { type Basics, loanFrom, work } from "@/lib/home";
@@ -10,6 +10,7 @@ import type { Resolved, Scenario } from "@/lib/loan/scenario";
 import { useLocale } from "@/use-locale";
 import { Choice } from "../fields";
 import { acrossPercent, Drawing, frameOf, Rock } from "../landscape";
+import { Signed } from "../signed";
 
 type Pair = "term" | "rate" | "type";
 
@@ -42,7 +43,7 @@ export function Two({ basics, fmt }: { basics: Basics; fmt: Formatter }) {
   const order = profiles[0].top >= profiles[1].top ? [0, 1] : [1, 0];
   const less = one.summary.totalInterest - other.summary.totalInterest;
   const more = other.summary.payment - one.summary.payment;
-  const rows: { name: string; values: [string, string]; difference: string }[] = [
+  const rows: { name: string; values: [string, string]; difference: ReactNode }[] = [
     { name: t("First payment"), values: [fmt.money(one.summary.payment), fmt.money(other.summary.payment)], difference: signed(more, fmt) },
     { name: t("Last payment"), values: [fmt.monthYear(one.summary.payoffDate), fmt.monthYear(other.summary.payoffDate)], difference: "" },
     { name: t("Interest"), values: [fmt.money(one.summary.totalInterest), fmt.money(other.summary.totalInterest)], difference: signed(-less, fmt) },
@@ -119,4 +120,4 @@ export function Two({ basics, fmt }: { basics: Basics; fmt: Formatter }) {
   );
 }
 
-const signed = (minor: number, fmt: Formatter) => (minor === 0 ? fmt.money(0) : `${minor > 0 ? "+" : "−"}${fmt.money(Math.abs(minor))}`);
+const signed = (minor: number, fmt: Formatter) => (minor === 0 ? fmt.money(0) : <Signed of={minor}>{fmt.money(Math.abs(minor))}</Signed>);

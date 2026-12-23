@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { t } from "@/i18n";
 import { type Draft, type History, toast, useClassicWork, useDraft, useHistory } from "@/kit";
-import { type Desk, editLoan, isSample, openLink, type Plans, putOn, readLink, readTool, sampleDesk, sanitizeDesk, takeOver, textOfOpen, type Tool, withoutLink } from "@/lib/desk";
+import { copyLoan, type Desk, editLoan, isSample, openLink, type Plans, putOn, readLink, readTool, sampleDesk, sanitizeDesk, takeOver, textOfOpen, type Tool, withoutLink } from "@/lib/desk";
 import { CLASSIC_OPEN, DRAFT, DRAFT_VERSION, isKnownOpen, knowOpen, newInClassic, openInClassic } from "@/lib/kept";
 import type { Scenario } from "@/lib/loan/scenario";
 import { nameOf } from "@/lib/say";
@@ -18,6 +18,8 @@ export interface DeskState {
   change: History<Desk>["set"];
   /** Changes the loan in front. */
   edit: (patch: Partial<Scenario>, label?: string) => void;
+  /** Puts a copy of the loan in front beside it, with something changed. */
+  addCopy: (patch?: Partial<Scenario>) => void;
   /** Changes what is tried out with it. */
   plan: (patch: Partial<Plans>) => void;
   /** Brings a loan to the front. That is no change of the work. */
@@ -129,6 +131,13 @@ export function useDesk(): DeskState {
     setTool,
     change: history.set,
     edit: (patch, label) => history.set((now) => editLoan(now, patch), label ?? `${desk.active} ${Object.keys(patch).join()}`),
+    addCopy: (patch = {}) => {
+      history.set((now) => {
+        const more = copyLoan(now);
+        return more === now ? now : editLoan(more, patch);
+      });
+      undoable(t("A loan was added"));
+    },
     plan: (patch) => history.set((now) => ({ ...now, plans: { ...now.plans, ...patch } }), `plan ${Object.keys(patch).join()}`),
     show: (index) => history.amend((now) => ({ ...now, active: index })),
     history,

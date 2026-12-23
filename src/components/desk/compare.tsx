@@ -2,11 +2,12 @@
 import { Plus } from "lucide-react";
 import type { CSSProperties } from "react";
 import { t } from "@/i18n";
-import { copyLoan, editLoan, removeLoan } from "@/lib/desk";
+import { removeLoan } from "@/lib/desk";
 import { describePeriods, type Formatter } from "@/lib/loan/format";
 import { MAX_SCENARIOS, type Resolved, type Scenario, type Unresolved } from "@/lib/loan/scenario";
 import { each, nameOf } from "@/lib/say";
 import { once } from "../once";
+import { Signed } from "../signed";
 import type { DeskState } from "./use-desk";
 
 interface Line {
@@ -44,13 +45,9 @@ function variants(loan: Scenario, resolved: Resolved | null, fmt: Formatter): { 
 
 /** The loans of the desk side by side. Every figure says how far it is from the first loan. */
 export function Compare({ state, results, resolved, fmt }: { state: DeskState; results: readonly (Resolved | Unresolved)[]; resolved: Resolved; fmt: Formatter }) {
-  const { desk, change, show, undoable } = state;
+  const { desk, change, addCopy, show, undoable } = state;
   const first = results[0];
   const full = desk.loans.length >= MAX_SCENARIOS;
-  const add = (patch: Partial<Scenario>) => {
-    change((now) => editLoan(copyLoan(now), patch), "copy");
-    undoable(t("A loan was added"));
-  };
   const difference = (line: Line, one: Resolved | Unresolved) => {
     if (!line.value || !first.ok || !one.ok || one === first) return null;
     const [mine, theirs] = [line.value(one), line.value(first)];
@@ -59,8 +56,7 @@ export function Compare({ state, results, resolved, fmt }: { state: DeskState; r
     if (Math.abs(gap) < 0.0005) return null;
     return (
       <small>
-        {gap > 0 ? "+" : "−"}
-        {line.unit === "percent" ? fmt.percent(Math.abs(gap)) : fmt.money(Math.abs(gap))}
+        <Signed of={gap}>{line.unit === "percent" ? fmt.percent(Math.abs(gap)) : fmt.money(Math.abs(gap))}</Signed>
       </small>
     );
   };
@@ -74,7 +70,7 @@ export function Compare({ state, results, resolved, fmt }: { state: DeskState; r
                 <td role="cell" />
                 {desk.loans.map((loan, index) => (
                   <th key={loan.id} role="columnheader" scope="col">
-                    <button type="button" className="linklike" aria-pressed={index === desk.active} data-user-content={loan.name ? "" : undefined} onClick={() => show(index)}>
+                    <button type="button" className="linklike" dir="auto" aria-pressed={index === desk.active} data-user-content={loan.name ? "" : undefined} onClick={() => show(index)}>
                       {nameOf(loan)}
                     </button>
                   </th>
@@ -105,10 +101,10 @@ export function Compare({ state, results, resolved, fmt }: { state: DeskState; r
                       type="button"
                       className="linklike"
                       aria-label={t("Remove {name}", { name: nameOf(loan) })}
-                      onClick={() => {
-                        change((now) => removeLoan(now, index), "remove");
+                      onClick={once(() => {
+                        change((now) => removeLoan(now, index));
                         undoable(t("{name} was removed", { name: nameOf(loan) }));
-                      }}
+                      })}
                     >
                       {t("Remove")}
                     </button>
@@ -126,12 +122,12 @@ export function Compare({ state, results, resolved, fmt }: { state: DeskState; r
           <p>{desk.loans.length > 1 ? t("Put another one beside them, like this loan but:") : t("One loan is on the desk. Put a second one beside it, like this one but:")}</p>
           <div className="add-ways">
             {variants(state.loan, resolved, fmt).map((one) => (
-              <button key={one.label} type="button" className="quiet is-take" onClick={once(() => add(one.patch))}>
+              <button key={one.label} type="button" className="quiet is-take" onClick={once(() => addCopy(one.patch))}>
                 <Plus size={18} aria-hidden="true" />
                 {one.label}
               </button>
             ))}
-            <button type="button" className="quiet is-take" onClick={once(() => add({}))}>
+            <button type="button" className="quiet is-take" onClick={once(() => addCopy())}>
               <Plus size={18} aria-hidden="true" />
               {t("As a copy to change")}
             </button>

@@ -337,8 +337,7 @@ test("aims, higher rates, a switch and what counts are worked out", async ({ pag
 test("loans side by side, saved under a name and brought back", async ({ page }) => {
   const problems = await begin(page);
   await tab(page, "Compare").click();
-  // A double click adds one loan and not two.
-  await page.getByRole("button", { name: "In 25 years" }).dblclick();
+  await page.getByRole("button", { name: "In 25 years" }).click();
   const table = page.locator(".compare table");
   await expect(table.locator("thead th")).toHaveCount(2);
   await expect(table.getByRole("row", { name: /^Term/ })).toContainText("25 years");
@@ -365,6 +364,37 @@ test("loans side by side, saved under a name and brought back", async ({ page })
   await expect(page.locator(".saved li")).toHaveCount(0);
   await page.getByRole("button", { name: "Undo", exact: true }).last().click();
   await expect(page.locator(".saved li")).toHaveCount(1);
+  expect(problems).toEqual([]);
+});
+
+test("a double click adds or deletes one thing, and Undo takes back what its message names", async ({ page }) => {
+  const problems = await begin(page);
+  const undo = page.getByRole("button", { name: "Undo", exact: true }).last();
+  await page.getByText("More extra payments", { exact: true }).click();
+  const sums = page.locator(".dated li");
+  const add = page.getByRole("button", { name: "Add a one-off sum" });
+  await add.dblclick();
+  await expect(sums).toHaveCount(1);
+  await add.click();
+  await add.click();
+  await expect(sums).toHaveCount(3);
+  const next = await sums.nth(1).getByLabel("Date").inputValue();
+  // The next line moves up under the pointer, and the second half of the double click leaves it alone.
+  await sums.first().getByRole("button", { name: "Remove" }).dblclick();
+  await expect(sums).toHaveCount(2);
+  await expect(sums.first().getByLabel("Date")).toHaveValue(next);
+  await undo.click();
+  await expect(sums).toHaveCount(3);
+
+  // Two loans, one right after the other, are two steps.
+  await tab(page, "Compare").click();
+  const heads = page.locator(".compare table thead th");
+  await page.getByRole("button", { name: "In 25 years" }).dblclick();
+  await expect(heads).toHaveCount(2);
+  await page.getByRole("button", { name: "With equal repayments" }).click();
+  await expect(heads).toHaveCount(3);
+  await undo.click();
+  await expect(heads).toHaveCount(2);
   expect(problems).toEqual([]);
 });
 

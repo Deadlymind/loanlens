@@ -11,6 +11,7 @@ import { MAX_NAME, MAX_SCENARIOS, type Resolved } from "@/lib/loan/scenario";
 import { nameOf } from "@/lib/say";
 import { Dialog } from "../dialog";
 import { Choice, DateField, SelectField } from "../fields";
+import { once, single } from "../once";
 import { calendarOf, download } from "./files";
 import type { DeskState } from "./use-desk";
 
@@ -23,7 +24,7 @@ function SavedItem({ item, state, onClose, fmt }: { item: SavedLoan; state: Desk
   const amount = scenario.amountMode === "price" ? scenario.price : scenario.amount;
   const what = [scenario.solve === "amount" ? "" : own.field(amount), scenario.solve === "rate" ? "" : own.percent(scenario.rate), scenario.solve === "term" ? "" : describeMonths(scenario.termYears * 12 + scenario.termMonths)].filter(Boolean).join(", ");
   const open = (beside: boolean) => {
-    change((now) => openSaved(now, item.id, beside), "open");
+    change((now) => openSaved(now, item.id, beside));
     if (beside) setTool("compare");
     onClose();
     const alone = desk.loans.length === 1 && !beside;
@@ -33,7 +34,7 @@ function SavedItem({ item, state, onClose, fmt }: { item: SavedLoan; state: Desk
   return (
     <li>
       <p>
-        <strong data-user-content="">{item.name}</strong>
+        <strong data-user-content="" dir="auto">{item.name}</strong>
         <small>{item.savedAt ? t("{what}. Saved on {date}", { what: `${what}${item.currency === "NONE" ? "" : ` ${item.currency}`}`, date: fmt.date(item.savedAt.slice(0, 10)) }) : what}</small>
       </p>
       <button type="button" className="quiet is-take" aria-label={t("Open {name}", { name: item.name })} onClick={() => open(false)}>
@@ -49,10 +50,10 @@ function SavedItem({ item, state, onClose, fmt }: { item: SavedLoan; state: Desk
         className="icon-button"
         aria-label={t("Delete {name}", { name: item.name })}
         title={t("Delete {name}", { name: item.name })}
-        onClick={() => {
-          change((now) => deleteSaved(now, item.id), "delete");
+        onClick={once(() => {
+          change((now) => deleteSaved(now, item.id));
           undoable(t("{name} was deleted", { name: item.name }));
-        }}
+        })}
       >
         <Trash2 size={18} aria-hidden="true" />
       </button>
@@ -77,7 +78,7 @@ function Saved({ state, onClose, fmt }: { state: DeskState; onClose: () => void;
         onSubmit={(event) => {
           event.preventDefault();
           if (!called || full) return;
-          change((now) => saveLoan(now, called, new Date().toISOString()), "save");
+          change((now) => saveLoan(now, called, new Date().toISOString()));
           undoable(there ? t("{name} was replaced", { name: called }) : t("{name} is saved", { name: called }));
         }}
       >
@@ -89,7 +90,7 @@ function Saved({ state, onClose, fmt }: { state: DeskState; onClose: () => void;
             <input id="save-name" value={name} maxLength={MAX_NAME} autoComplete="off" spellCheck={false} aria-describedby="save-why" onChange={(event) => setName(event.target.value)} />
           </div>
         </div>
-        <button type="submit" className="button" disabled={!called || full}>
+        <button type="submit" className="button" disabled={!called || full} onClick={single}>
           {there ? t("Replace") : t("Save")}
         </button>
         <p id="save-why" className="aside">

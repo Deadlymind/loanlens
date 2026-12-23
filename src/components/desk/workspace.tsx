@@ -3,7 +3,7 @@ import { ArrowLeftRight, Flag, Mountain, SlidersHorizontal, Table2 } from "lucid
 import { type KeyboardEvent, useDeferredValue, useMemo, useRef, useState } from "react";
 import { rtl, t } from "@/i18n";
 import { type Draft, useCommands } from "@/kit";
-import { copyLoan, type Tool } from "@/lib/desk";
+import type { Tool } from "@/lib/desk";
 import { nextPayment } from "@/lib/loan/extra";
 import { MAX_SCENARIOS, resolve, type Resolved, type Scenario, type Unresolved } from "@/lib/loan/scenario";
 import { useLocale } from "@/use-locale";
@@ -117,7 +117,7 @@ export function Workspace() {
     { id: "print", title: t("Print or save as PDF"), when: result.ok, also: "report", run: () => window.print() },
     { id: "saved", title: t("Saved loans"), group: t("Loan"), keys: "mod+o", also: "open", run: () => setOpen("saved") },
     { id: "share", title: t("Share"), also: "link copy", run: () => setOpen("share") },
-    { id: "copy-loan", title: t("Add a copy of this loan"), group: t("Loan"), keys: "n", when: desk.loans.length < MAX_SCENARIOS, also: "compare scenario", run: () => state.change(copyLoan, "copy") },
+    { id: "copy-loan", title: t("Add a copy of this loan"), group: t("Loan"), keys: "n", when: desk.loans.length < MAX_SCENARIOS, also: "compare scenario", run: () => state.addCopy() },
     ...all.map((one, index) => ({ id: `tool-${one.id}`, title: one.title, group: t("Tools"), keys: String(index + 1), run: () => go(one.id) })),
   ]);
 

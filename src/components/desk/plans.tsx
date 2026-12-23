@@ -16,6 +16,7 @@ import { around, often } from "@/lib/say";
 import { Choice, DateInText, NumberField, NumberInText, SelectInText } from "../fields";
 import { once } from "../once";
 import { Rich } from "../rich";
+import { Signed } from "../signed";
 import type { DeskState } from "./use-desk";
 
 interface ToolProps {
@@ -423,7 +424,7 @@ export function Refinancing({ state, resolved, found, today, fmt }: ToolProps & 
             aria-describedby={!beside || full ? "swap-beside" : undefined}
             onClick={once(() => {
               if (!beside) return;
-              change((now) => ({ ...now, loans: [...now.loans, beside] }), "swap");
+              change((now) => ({ ...now, loans: [...now.loans, beside] }));
               undoable(t("The new loan stands beside this one as Loan {letter}", { letter: LETTERS[beside.slot] }));
             })}
           >
@@ -470,14 +471,13 @@ export function WhatCounts({ resolved, fmt }: ToolProps) {
   const line = (effect: Effect, up: boolean) => {
     const amount = up ? effect.up : effect.down;
     if (amount === null) return null;
-    const text = amount === 0 ? t("No change") : `${amount > 0 ? "+" : "−"}${fmt.moneyRounded(Math.abs(amount))}`;
     return (
       <div className="effect" data-more={amount > 0 ? "" : undefined}>
         <span className="effect-step">{stepOf(effect, up, fmt)}</span>
         <span className="effect-bar" aria-hidden="true">
           <span style={{ width: `${(Math.abs(amount) / most) * 100}%` }} />
         </span>
-        <strong>{text}</strong>
+        <strong>{amount === 0 ? t("No change") : <Signed of={amount}>{fmt.moneyRounded(Math.abs(amount))}</Signed>}</strong>
       </div>
     );
   };
