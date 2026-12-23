@@ -87,7 +87,6 @@
 /* Words on the rock, only where the rock has room for them. */
 .rock-name {
   position: absolute;
-  width: 26%;
   pointer-events: none;
   container-type: size;
 }
@@ -332,20 +331,24 @@
   align-items: start;
   padding-block: 55px 10px;
   margin: 0 var(--from-right) 0 var(--from-left);
+  container-type: inline-size;
 }
+/* In the middle under its line, but never out of the window. */
 .year {
+  --before: calc(var(--across) * 100cqw + var(--from-left) - 4px);
+  --after: calc((1 - var(--across)) * 100cqw + var(--from-right) - 4px);
   position: absolute;
   top: 31px;
   color: var(--on-ground-2);
   font-size: 0.95rem;
   line-height: 1.2;
   white-space: nowrap;
-  transform: translateX(-50%);
+  transform: translateX(max(-1 * var(--before), min(-50%, var(--after) - 100%)));
 }
 .year::before {
   position: absolute;
   bottom: calc(100% + 2px);
-  left: 50%;
+  left: min(var(--before), max(50%, 100% - var(--after)));
   width: 1.5px;
   height: 7px;
   background: var(--on-ground-2);

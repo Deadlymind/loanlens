@@ -269,6 +269,8 @@ export function Landscape({ front, name = "", own = false, frequency, fmt, behin
   const end = acrossPercent(front.days[last], frame);
   const start = acrossPercent(front.days[0], frame);
   const interest = front.interest[at];
+  // The names stand on the rock, never beside a mountain that is over after a few payments.
+  const nameWidth = `${Math.min(26, end - start)}%`;
   const sayAt = (index: number) => {
     const [whole, inIt] = [wholeOf(front, index), front.interest[index]];
     if (whole <= 0) return t("Nothing left to pay");
@@ -314,10 +316,10 @@ export function Landscape({ front, name = "", own = false, frequency, fmt, behin
         </Drawing>
         {names ? (
           <>
-            <div className="rock-name of-interest" style={{ left: `${start}%`, bottom: `${upPercent(front.balance[0], frame)}%`, height: `${upPercent(front.interest[0], frame)}%` }}>
+            <div className="rock-name of-interest" style={{ left: `${start}%`, width: nameWidth, bottom: `${upPercent(front.balance[0], frame)}%`, height: `${upPercent(front.interest[0], frame)}%` }}>
               <span>{t("Interest")}</span>
             </div>
-            <div className="rock-name of-loan" style={{ left: `${start}%`, bottom: 0, height: `${upPercent(front.balance[0], frame)}%` }}>
+            <div className="rock-name of-loan" style={{ left: `${start}%`, width: nameWidth, bottom: 0, height: `${upPercent(front.balance[0], frame)}%` }}>
               <span>{t("The loan")}</span>
             </div>
           </>
@@ -343,11 +345,14 @@ export function Landscape({ front, name = "", own = false, frequency, fmt, behin
       </div>
       <div className="axis">
         <div className="axis-plot">
-          {years.map((year) => (
-            <span key={year.date} className="year" style={{ left: `${acrossPercent(dayOf(year.date), frame)}%` }} aria-hidden="true">
-              {year.month ? fmt.monthYear(year.date) : year.date.slice(0, 4)}
-            </span>
-          ))}
+          {years.map(({ date: from, month }) => {
+            const x = acrossPercent(dayOf(from), frame);
+            return (
+              <span key={from} className="year" style={{ left: `${x}%`, "--across": x / 100 } as CSSProperties} aria-hidden="true">
+                {month ? fmt.monthYear(from) : from.slice(0, 4)}
+              </span>
+            );
+          })}
           {now === null ? null : <span className="today" style={{ left: `${now}%` }} title={t("Today")} />}
           <div className="walk" style={{ left: `${start}%`, width: `${Math.max(0, end - start)}%` }}>
             <input type="range" min={0} max={last} step={1} value={at} aria-label={t("Walk along the loan")} aria-valuetext={`${date}: ${said}`} onChange={(event) => onDay(front.days[Number(event.target.value)])} />

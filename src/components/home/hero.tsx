@@ -5,7 +5,7 @@ import { t } from "@/i18n";
 import { useCommands } from "@/kit";
 import { wayTo } from "@/lib/desk";
 import { finishOf } from "@/lib/finish";
-import { type Basics, loanFrom, reach, work } from "@/lib/home";
+import { type Basics, loanFrom, longerThan, reach, work } from "@/lib/home";
 import type { Formatter } from "@/lib/loan/format";
 import { fromMinor } from "@/lib/loan/money";
 import { profileOf } from "@/lib/loan/mountain";
@@ -69,7 +69,7 @@ export function Hero({ basics, onChange, fmt }: { basics: Basics; onChange: (pat
           />
           <NumberField name={<span className="sr-only">A little extra each month</span>} label={t("A little extra each month")} value={basics.extra} onChange={(value) => onChange({ extra: value })} fmt={fmt} kind="money" max={1e9} step={slider.step} optional />
         </div>
-        <div className="hero-loan">
+        <div className="hero-loan" data-long={longerThan(9, fmt.field(basics.amount)) ? "" : undefined}>
           <NumberField label={t("Loan")} name="Loan" value={basics.amount} onChange={(amount) => onChange({ amount })} fmt={fmt} kind="money" min={1} max={1e11} />
           <NumberField label={t("Interest rate")} name="Interest rate" value={basics.rate} onChange={(rate) => onChange({ rate })} fmt={fmt} kind="percent" max={100} unit="%" />
           <NumberField label={t("Years")} name="Years" value={basics.years} onChange={(years) => onChange({ years })} fmt={fmt} kind="count" min={0.5} max={60} />

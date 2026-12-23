@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { t } from "@/i18n";
 import { wayTo } from "@/lib/desk";
-import { type Basics, loanFrom } from "@/lib/home";
+import { type Basics, loanFrom, longerThan } from "@/lib/home";
 import type { Formatter } from "@/lib/loan/format";
 import type { Resolved } from "@/lib/loan/scenario";
 import { siteConfig } from "@/lib/site";
@@ -21,7 +21,7 @@ export function Cents({ basics, resolved, fmt }: { basics: Basics; resolved: Res
   const before = at ? rows[at - 1].balance : resolved.summary.principal;
   const minus = "−";
   return (
-    <section className="cents" id="method">
+    <section className="cents" id="method" data-long={longerThan(13, fmt.money(resolved.summary.principal)) ? "" : undefined}>
       <div className="cents-words">
         <h2>Every line can be checked by hand</h2>
         <p>Amounts are counted in whole cents, and a fraction of a cent is rounded half up. Pick a line, and here is how it comes about.</p>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { type ReactNode, useMemo, useState } from "react";
 import { t } from "@/i18n";
 import { wayTo } from "@/lib/desk";
-import { type Basics, loanFrom, work } from "@/lib/home";
+import { type Basics, loanFrom, longerThan, work } from "@/lib/home";
 import { describePeriods, type Formatter } from "@/lib/loan/format";
 import { profileOf } from "@/lib/loan/mountain";
 import type { Resolved, Scenario } from "@/lib/loan/scenario";
@@ -50,7 +50,7 @@ export function Two({ basics, fmt }: { basics: Basics; fmt: Formatter }) {
   ];
 
   return (
-    <section className="two">
+    <section className="two" data-long={longerThan(11, ...[one, other].flatMap(({ summary }) => [fmt.money(summary.payment), fmt.money(summary.totalInterest)])) ? "" : undefined}>
       <div className="two-words">
         <h2>Two loans, two mountains</h2>
         <p>The same loan twice, with one thing changed and no extra payments.</p>

@@ -1119,6 +1119,7 @@
     transform-origin: 50% 100%;
   }
   .view-land .finish-words {
+    bottom: calc(58px * var(--flag) + 2px);
     font-size: 1rem;
     line-height: 1.2;
   }

@@ -2,14 +2,14 @@
 import { useMemo, useState } from "react";
 import { t } from "@/i18n";
 import { layers, paidIn, splitOf } from "@/lib/bars";
-import { turning } from "@/lib/home";
+import { longerThan, turning } from "@/lib/home";
 import type { ScheduleRow } from "@/lib/loan/engine";
 import type { Formatter } from "@/lib/loan/format";
 import type { Resolved } from "@/lib/loan/scenario";
 import { useLocale } from "@/use-locale";
 import { Rich } from "../rich";
 
-function Bar({ title, row, most, fmt, chosen = false }: { title: string; row: ScheduleRow; most: number; fmt: Formatter; chosen?: boolean }) {
+function Bar({ title, row, most, fmt, money, chosen = false }: { title: string; row: ScheduleRow; most: number; fmt: Formatter; money: Formatter["money"]; chosen?: boolean }) {
   const height = (amount: number) => ({ height: `${(amount / most) * 100}%` });
   return (
     <div className="bar" data-chosen={chosen ? "" : undefined}>
@@ -23,16 +23,16 @@ function Bar({ title, row, most, fmt, chosen = false }: { title: string; row: Sc
       <dl>
         <div className="key-interest">
           <dt>Interest</dt>
-          <dd>{fmt.money(row.interest)}</dd>
+          <dd>{money(row.interest)}</dd>
         </div>
         <div className="key-repaid">
           <dt>Repaid</dt>
-          <dd>{fmt.money(row.principal)}</dd>
+          <dd>{money(row.principal)}</dd>
         </div>
         {row.extra > 0 ? (
           <div className="key-extra">
             <dt>Extra</dt>
-            <dd>{fmt.money(row.extra)}</dd>
+            <dd>{money(row.extra)}</dd>
           </div>
         ) : null}
       </dl>
@@ -56,6 +56,8 @@ export function Inside({ resolved, fmt }: { resolved: Resolved; fmt: Formatter }
     return fmt.percent(part, part > 0 && part < 1 ? 1 : 0);
   };
   const row = rows[at];
+  // Three columns have no room for the cents of millions. They are in the table below.
+  const money = longerThan(10, fmt.money(most)) ? fmt.moneyRounded : fmt.money;
 
   return (
     <section className="inside" id="features">
@@ -76,9 +78,9 @@ export function Inside({ resolved, fmt }: { resolved: Resolved; fmt: Formatter }
         <p className="inside-hint">Below, all payments stand side by side. Drag along them to take one out.</p>
       </div>
       <div className="bars">
-        <Bar title={t("First payment")} row={rows[0]} most={most} fmt={fmt} />
-        <Bar title={t("Payment {number}", { number: fmt.number(row.n) })} row={row} most={most} fmt={fmt} chosen />
-        <Bar title={t("Last payment")} row={rows[last]} most={most} fmt={fmt} />
+        <Bar title={t("First payment")} row={rows[0]} most={most} fmt={fmt} money={money} />
+        <Bar title={t("Payment {number}", { number: fmt.number(row.n) })} row={row} most={most} fmt={fmt} money={money} chosen />
+        <Bar title={t("Last payment")} row={rows[last]} most={most} fmt={fmt} money={money} />
       </div>
       <div className="band">
         <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
@@ -93,7 +95,7 @@ export function Inside({ resolved, fmt }: { resolved: Resolved; fmt: Formatter }
           max={last}
           value={at}
           aria-label={t("Take out a payment")}
-          aria-valuetext={t("Payment {number}, {date}: {interest} interest, {repaid} repaid", { number: row.n, date: fmt.month(row.date), interest: fmt.money(row.interest), repaid: fmt.money(row.principal + row.extra) })}
+          aria-valuetext={t("Payment {number}, {date}: {interest} interest, {repaid} repaid", { number: row.n, date: fmt.month(row.date), interest: money(row.interest), repaid: money(row.principal + row.extra) })}
           onChange={(event) => setPicked(Number(event.target.value))}
         />
       </div>

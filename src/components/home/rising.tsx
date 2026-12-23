@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { plural, t } from "@/i18n";
+import { longerThan } from "@/lib/home";
 import type { Formatter } from "@/lib/loan/format";
 import { ahead, profileOf } from "@/lib/loan/mountain";
 import { rise } from "@/lib/loan/rise";
@@ -31,7 +32,7 @@ export function Rising({ resolved, fmt }: { resolved: Resolved; fmt: Formatter }
   );
   const picker = <SelectInText label={t("Day on which the rate goes up")} value={String(choices.indexOf(at))} onChange={(place) => setYear(Number(place))} options={choices.map((index, place) => ({ value: String(place), label: fmt.month(whole.dates[index]) }))} />;
   return (
-    <section className="rising">
+    <section className="rising" data-long={longerThan(11, ...rises.map((one) => fmt.money(one.payment))) ? "" : undefined}>
       <div className="rising-words">
         <h2>The day the rate goes up</h2>
         <p>If your rate is not fixed for good, the mountain ahead can grow. Each ridge behind it is one point more.</p>

@@ -46,5 +46,8 @@ export function reach(value: number): { max: number; step: number } {
   return { max, step: Math.round(step * 1e6) / 1e6 };
 }
 
+/** Long figures need another arrangement where there is little room: an ordinary house costs two billion rupiah. */
+export const longerThan = (most: number, ...figures: string[]): boolean => figures.some((figure) => figure.length > most);
+
 /** The first payment of which more goes into the loan than into interest, or -1. */
 export const turning = (rows: readonly ScheduleRow[]): number => rows.findIndex((row) => row.principal + row.extra > row.interest);

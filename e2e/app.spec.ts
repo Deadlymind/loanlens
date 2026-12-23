@@ -247,6 +247,50 @@ test("nothing sticks out at any width between a phone and a laptop", async ({ pa
   await look("billions");
 });
 
+test("a house in rupiah fits on the home page at every width, up to the last payment", async ({ page }) => {
+  test.setTimeout(150_000);
+  await begin(page, "/?lang=en");
+  await calm(page);
+  const look = async (widths: number[], what: string) => {
+    const found: string[] = [];
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.waitForTimeout(60);
+      found.push(...(await sticksOut(page)));
+      found.push(
+        ...(await page.evaluate(() => {
+          const more = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+          // A table that is wider than its column runs under the picture beside it.
+          const tables = [...document.querySelectorAll("main section table")].filter((one) => one.getBoundingClientRect().right > (one.parentElement?.getBoundingClientRect().right ?? 0) + 1);
+          return [...(more > 0 ? [`${innerWidth} px: ${more} px to push`] : []), ...tables.map((one) => `${innerWidth} px: table in .${one.closest("section")?.classList[0]}`)];
+        })),
+      );
+    }
+    expect(found, what).toEqual([]);
+  };
+  // At 6 % over 360 months.
+  for (const [amount, payment] of [
+    ["10000000", "59,955.05"],
+    ["2000000000", "11,991,010.50"],
+    ["98000000000", "587,559,514.65"],
+  ]) {
+    await fill(page, "Loan", amount);
+    await expect(page.locator(".two")).toContainText(payment);
+    await look([320, 360, 390, 430, 481, 600, 768, 861, 900, 1000, 1100, 1280], amount);
+  }
+  await page.setViewportSize({ width: 390, height: 800 });
+  // The whole amount stands in its field.
+  expect(await field(page, "Loan").evaluate((input) => input.scrollWidth - input.clientWidth)).toBeLessThanOrEqual(1);
+  await shoot(page, "home-phone-billions", true);
+  await slider(page, "Take out a payment").press("End");
+  await look([390, 1280], "the last payment");
+  // Paid back after not quite five years: months are written under the ground, the last one close to the edge.
+  await fill(page, "Loan", "200000");
+  await fill(page, "Interest rate", "100");
+  await expect(page.locator(".rising .year").last()).toContainText("2031");
+  await look([360, 600, 768, 1280], "months");
+});
+
 test("a loan without a name of its own is saved under the one that is shown", async ({ page }) => {
   await begin(page);
   await page.getByRole("button", { name: "Start this loan afresh" }).click();
