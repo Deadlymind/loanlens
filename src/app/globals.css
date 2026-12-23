@@ -204,3 +204,16 @@
     margin: 14mm 12mm;
   }
 }
+
+/* The switch between chart and table, and others of its kind, are as wide as their longest word. */
+html:not([lang="en"]) button.min-w-0.flex-1.rounded-md {
+  min-width: min-content;
+  overflow-wrap: break-word;
+}
+
+/* The Russian header was one pixel too wide on a tablet. */
+@media (min-width: 768px) and (max-width: 800px) {
+  html:is([lang="ru"], [lang="uk"]) header .ms-auto.flex {
+    gap: 3px;
+  }
+}
