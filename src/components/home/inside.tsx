@@ -88,7 +88,7 @@ export function Inside({ resolved, fmt }: { resolved: Resolved; fmt: Formatter }
           <path className="band-repaid" d={band.repaid} />
           <path className="band-extra" d={band.extra} />
         </svg>
-        <span className="band-cut" style={{ left: `${((at + 0.5) / rows.length) * 100}%` }} aria-hidden="true" />
+        <span className="band-cut" style={{ left: `clamp(2px, ${((at + 0.5) / rows.length) * 100}%, 100% - 2px)` }} aria-hidden="true" />
         <input
           type="range"
           min={0}
