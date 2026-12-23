@@ -24,6 +24,8 @@ export const dayOf = (iso: string): number => {
   return Math.round(Date.UTC(year, month - 1, day) / 86_400_000);
 };
 
+export const isoOf = (day: number): string => new Date(day * 86_400_000).toISOString().slice(0, 10);
+
 export function profileOf(schedule: Schedule, principal: number, start: string): Profile {
   let left = schedule.totals.interest;
   const days = [dayOf(start)];
@@ -215,7 +217,6 @@ export function marksOf(from: string, to: string, most: number): { date: string;
   for (let year = Math.ceil((from === `${first.year}-01-01` ? first.year : first.year + 1) / step) * step; `${year}-01-01` <= to; year += step) marks.push({ date: `${year}-01-01`, month: false });
   return marks;
 }
-
 
 /** The part of a mountain that still lies ahead from one payment on. It begins with a cliff. */
 export function ahead(profile: Profile, index: number): Profile {

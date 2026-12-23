@@ -1,7 +1,11 @@
 import { t } from "@/i18n";
+import { LETTERS, SAMPLE_NAME } from "./desk";
 import type { Frequency } from "./loan/dates";
 import { describeMonths, paymentCount, type Formatter } from "./loan/format";
-import type { Note } from "./loan/scenario";
+import type { Note, Scenario } from "./loan/scenario";
+
+/** What a loan is called on the page: its own name, or the letter of its place. */
+export const nameOf = (loan: Pick<Scenario, "name" | "slot">): string => (loan.name === SAMPLE_NAME ? t(SAMPLE_NAME) : loan.name || t("Loan {letter}", { letter: LETTERS[loan.slot] ?? "A" }));
 
 /** "1,199.10 a month": whole phrases, because languages order them differently. */
 export function each(amount: string, frequency: Frequency): string {
@@ -41,4 +45,19 @@ export function noteText(note: Note, fmt: Formatter): string {
     case "extraAfterEnd":
       return t("The extra payments start on {date}, after the loan is paid off, so they do not count.", { date: fmt.date(note.date) });
   }
+}
+
+/** How often, as it stands in a sentence. */
+export const often = (): { value: Frequency; label: string }[] => [
+  { value: "monthly", label: t("every month") },
+  { value: "semimonthly", label: t("twice a month") },
+  { value: "biweekly", label: t("every two weeks") },
+  { value: "weekly", label: t("every week") },
+  { value: "quarterly", label: t("every quarter") },
+];
+
+/** The words around a number that change with it: "1 year", "30 years". The number itself is a field. */
+export function around(text: string, count: number): [string, string] {
+  const at = text.indexOf(String(count));
+  return at < 0 ? ["", ` ${text}`] : [text.slice(0, at), text.slice(at + String(count).length)];
 }

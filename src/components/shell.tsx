@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { ThemeProvider, useTheme } from "next-themes";
 import { type ReactNode, useEffect, useRef } from "react";
 import { LanguageMenu } from "@/app/language";
+import { DesignSwitch } from "@/design/DesignSwitch";
 import { Kit, LoadoutButton } from "@/kit";
 import { siteConfig } from "@/lib/site";
 
@@ -48,6 +49,7 @@ function PageMenu() {
       </button>
       <nav ref={menu} id="page-menu" popover="auto" className="page-menu" aria-label="Pages">
         <Links />
+        <DesignSwitch here="new" row className="page-menu-design" />
       </nav>
     </>
   );
@@ -61,13 +63,15 @@ export function Shell({ children }: { children: ReactNode }) {
       </a>
       <header className="top">
         <Link href="/" className="brand" translate="no">
-          <img src="/icon.svg" alt="" width={34} height={34} />
+          {/* Not /icon.svg: the classic design has another picture under that name, and browsers keep it. */}
+          <img src="/kit/icons/loanlens.svg" alt="" width={34} height={34} />
           {siteConfig.name}
         </Link>
         <nav className="top-pages" aria-label="Main">
           <Links />
         </nav>
         <div className="top-tools">
+          <DesignSwitch here="new" />
           <LanguageMenu />
           <ThemeButton />
           <PageMenu />

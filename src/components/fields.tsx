@@ -17,6 +17,8 @@ export interface NumberProps {
   max?: number;
   /** How far the arrow keys go. Left out: a sensible step for the size of the number. */
   step?: number;
+  /** No fractions: there is another field for the rest, such as months beside years. */
+  whole?: boolean;
   /** An empty field means none. Otherwise the last number stays until there is a new one. */
   optional?: boolean;
   describedBy?: string;
@@ -30,7 +32,7 @@ const stepOf = (kind: NumberKind, value: number) => (kind === "percent" ? 0.1 : 
  * A field for a number, written the way the visitor writes numbers. What cannot be read is said at
  * once and never replaced by a guess: the last number counts until there is a new one.
  */
-export function useNumber({ label, value, onChange, fmt, kind, min = 0, max = 1e12, step, optional = false, describedBy, id }: NumberProps) {
+export function useNumber({ label, value, onChange, fmt, kind, min = 0, max = 1e12, step, whole = false, optional = false, describedBy, id }: NumberProps) {
   const own = useId();
   const [typed, setTyped] = useState<string | null>(null);
   const [wrong, setWrong] = useState("");
@@ -47,6 +49,7 @@ export function useNumber({ label, value, onChange, fmt, kind, min = 0, max = 1e
     const number = parseNumber(text, fmt.decimal, kind === "money", fmt.digits);
     if (number === null) setWrong(t("“{text}” is not a number. {value} still counts.", { text: text.trim().slice(0, 24), value: written }));
     else if (number < min || number > max) setWrong(t("Between {min} and {max}. {value} still counts.", { min: fmt.number(min), max: fmt.number(max), value: written }));
+    else if (whole && !Number.isInteger(number)) setWrong(t("Whole numbers only. {value} still counts.", { value: written }));
     else {
       setWrong("");
       onChange(kind === "money" ? Math.round(number * 10 ** fmt.digits) / 10 ** fmt.digits : tidy(number));
@@ -164,6 +167,29 @@ export function DateField({ label, value, onChange, optional, describedBy }: { l
         <input {...input} id={id} aria-describedby={describedBy} />
       </div>
     </div>
+  );
+}
+
+export function DateInText({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  const input = useDate(value, onChange);
+  return (
+    <span className="in-text">
+      <input {...input} aria-label={label} />
+    </span>
+  );
+}
+
+export function SelectInText<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (value: T) => void; options: readonly { value: T; label: string }[] }) {
+  return (
+    <span className="in-text">
+      <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value as T)}>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </span>
   );
 }
 

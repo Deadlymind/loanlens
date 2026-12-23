@@ -160,19 +160,24 @@
 }
 .bars {
   display: grid;
-  align-items: end;
-  grid-template-columns: 1fr 1.25fr 1fr;
+  align-items: start;
+  grid-template-columns: 1fr 1.4fr 1fr;
   gap: clamp(12px, 2.4vw, 36px);
   padding-inline-end: var(--gutter);
 }
 .bar-rock {
   display: flex;
-  height: 250px;
+  height: 300px;
   flex-direction: column;
   justify-content: flex-end;
 }
-.bar[data-chosen] .bar-rock {
-  height: 330px;
+.bar[data-chosen] h3::before {
+  display: block;
+  width: 30px;
+  height: 5px;
+  margin-block-end: 9px;
+  background: #ffffff;
+  content: "";
 }
 .bar-interest {
   background: linear-gradient(102deg, var(--coral-lit) 0 58%, var(--coral-shade) 58%);
@@ -299,8 +304,7 @@
   .bars {
     padding-inline: 18px;
   }
-  .bar-rock,
-  .bar[data-chosen] .bar-rock {
+  .bar-rock {
     height: 210px;
   }
   .bar h3 {
@@ -326,7 +330,11 @@
   padding-inline-start: clamp(24px, 4vw, 64px);
 }
 .two-words h2 {
-  margin-block-end: 22px;
+  margin-block-end: 14px;
+}
+.two-words h2 + p {
+  margin-block-end: 20px;
+  font-size: 1.16rem;
 }
 .two-words .choice {
   --choice: var(--sky-shade);
@@ -342,14 +350,22 @@
 }
 .two-picture {
   position: relative;
+  display: grid;
   min-height: 460px;
-  border-block-end: 46px solid var(--ground);
+  grid-template-rows: minmax(0, 1fr) 46px;
   margin-block-start: clamp(48px, 7vw, 104px);
   direction: ltr;
 }
+.two-land {
+  position: relative;
+}
+.two-ground {
+  position: relative;
+  background: var(--ground);
+}
 .two-end {
   position: absolute;
-  top: calc(100% + 11px);
+  top: 11px;
   color: var(--on-ground);
   font-weight: 640;
   line-height: 1.4;
@@ -457,6 +473,16 @@
   margin-block: 18px 24px;
   font-size: 1.16rem;
 }
+.rising-words > .rising-when {
+  --field-paper: var(--rust-2);
+  --field-edge: var(--on-rust-2);
+  margin-block-start: 0;
+  font-size: 1.3rem;
+}
+.rising-when select option {
+  background: #ffffff;
+  color: #132a47;
+}
 .rising thead th {
   color: var(--on-rust-2);
 }
@@ -465,6 +491,7 @@
 }
 .rising small {
   display: block;
+  white-space: nowrap;
   color: var(--on-rust-2);
   font-size: 0.92rem;
   font-weight: 460;

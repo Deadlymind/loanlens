@@ -1,5 +1,6 @@
 import { locale, plural, t } from "../../i18n";
 import { PERIODS_PER_YEAR, parts, type Frequency } from "./dates";
+import type { Compounding, RepaymentType } from "./engine";
 import { fromMinor } from "./money";
 
 export const CURRENCIES: { code: string; label: string }[] = [
@@ -79,6 +80,8 @@ export interface Formatter {
   monthYear: (iso: string) => string;
   /** "January 2057" */
   month: (iso: string) => string;
+  /** "January", from 1 to 12. */
+  monthName: (month: number) => string;
   symbol: string;
 }
 
@@ -118,6 +121,7 @@ export function makeFormatter(currency: string, locale: string, words?: string):
   const dateFull = new Intl.DateTimeFormat(spoken, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
   const dateMonth = new Intl.DateTimeFormat(spoken, { year: "numeric", month: "short", timeZone: "UTC" });
   const dateLong = new Intl.DateTimeFormat(spoken, { year: "numeric", month: "long", timeZone: "UTC" });
+  const dateName = new Intl.DateTimeFormat(spoken, { month: "long", timeZone: "UTC" });
   // Making one of these takes longer than using it a thousand times, and tables need many.
   const made = new Map<string, Intl.NumberFormat>();
   const numbers = (options: Intl.NumberFormatOptions): Intl.NumberFormat => {
@@ -145,6 +149,7 @@ export function makeFormatter(currency: string, locale: string, words?: string):
     date: (iso) => dateFull.format(toDate(iso)),
     monthYear: (iso) => dateMonth.format(toDate(iso)),
     month: (iso) => dateLong.format(toDate(iso)),
+    monthName: (month) => dateName.format(new Date(Date.UTC(2027, month - 1, 1))),
   };
 }
 
@@ -212,6 +217,17 @@ export const FREQUENCY_LABELS: Record<Frequency, { label: string; noun: string; 
   biweekly: { label: "Bi-weekly (every 2 weeks)", noun: "fortnight", per: "every two weeks" },
   weekly: { label: "Weekly", noun: "week", per: "per week" },
   quarterly: { label: "Quarterly", noun: "quarter", per: "per quarter" },
+};
+
+export const TYPE_LABELS: Record<RepaymentType, string> = { standard: "Equal payments", interestOnly: "Interest only at first", fixedPrincipal: "Equal repayments" };
+
+export const COMPOUNDING_LABELS: Record<Compounding, string> = {
+  same: "Same as payment frequency",
+  monthly: "Monthly",
+  quarterly: "Quarterly",
+  semiannual: "Semi-annual (Canadian mortgages)",
+  annual: "Annual",
+  daily: "Daily",
 };
 
 /** "30 years", "24 years 7 months" or "18 months" for a number of payments. A few weekly payments are "3 weeks". */

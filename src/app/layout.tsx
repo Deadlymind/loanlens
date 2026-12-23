@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Kumbh_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { Shell } from "@/components/shell";
+import { DesignArrives } from "@/design/arrive";
 import { Arrive } from "@/kit/Arrive";
 import { siteConfig } from "@/lib/site";
 import { LanguageRuntime } from "./language";
@@ -35,6 +36,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={kumbh.variable} suppressHydrationWarning>
+      <head>
+        <DesignArrives here="new" />
+      </head>
       <body>
         <Arrive />
         <Shell>{children}</Shell>

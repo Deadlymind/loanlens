@@ -18,6 +18,8 @@ export function shifted(spec: LoanSpec, from: string, points: number): RateChang
 
 export interface Rise {
   points: number;
+  /** The start of the first period at the new rate. */
+  date: string;
   /** The new rate on the day of the rise. */
   rate: number;
   schedule: Schedule;
@@ -41,6 +43,7 @@ export function rise(spec: LoanSpec, base: Schedule, from: string, points: numbe
   const payment = schedule.rows[at]?.payment ?? 0;
   return {
     points,
+    date: paymentDate(spec.startDate, spec.frequency, at),
     rate: rateOn({ ...spec, rateChanges }, from),
     schedule,
     payment,

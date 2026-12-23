@@ -355,7 +355,7 @@ svg {
   flex-wrap: wrap;
   margin-inline-start: 14px;
 }
-.top-pages a {
+.top .top-pages a {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
@@ -377,6 +377,19 @@ svg {
   align-items: center;
   gap: 2px;
   margin-inline-start: auto;
+}
+.top .ld-lang {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 9px;
+  border-radius: 0;
+  font: 600 0.95rem/1.2 var(--font);
+}
+.top .ld-lang.ld-design span {
+  font-size: 0.97rem;
+}
+.top .ld-lang:hover {
+  background: color-mix(in srgb, currentColor 11%, transparent);
 }
 .page-menu-button {
   display: none;
@@ -407,6 +420,10 @@ svg {
 .page-menu a[aria-current="page"] {
   background: var(--ground-2);
 }
+.page-menu .page-menu-design {
+  border-block-start: 1px solid var(--ground-2);
+  margin-block-start: 8px;
+}
 @media (max-width: 860px) {
   .top {
     gap: 4px;
@@ -417,6 +434,14 @@ svg {
   }
   .page-menu-button {
     display: inline-grid;
+  }
+  /* On a phone the change of the design stands in the menu. */
+  .top .ld-lang.ld-design {
+    display: none;
+  }
+  .top .ld-lang {
+    min-width: 40px;
+    padding: 0 5px;
   }
 }
 @media (max-width: 380px) {
@@ -526,6 +551,60 @@ svg {
   letter-spacing: normal;
   line-height: 1.35;
   text-align: start;
+}
+
+/* A sentence with fields in it */
+.sentence {
+  font-size: 1.3rem;
+  font-weight: 400;
+  letter-spacing: -0.008em;
+  line-height: 2.05;
+  text-wrap: wrap;
+}
+.in-text {
+  position: relative;
+  display: inline-block;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.in-text > :is(input, select) {
+  height: 1.78em;
+  padding: 0 0.3em;
+  border: 0;
+  border-block-end: 2px solid var(--field-edge, var(--ink));
+  border-radius: 0;
+  background-color: var(--field-paper, var(--paper-2));
+  font-weight: 620;
+}
+.in-text > input[role="spinbutton"] {
+  text-align: center;
+}
+.in-text > input[type="date"] {
+  width: 8.4em;
+}
+.in-text > select {
+  max-width: 78vw;
+  padding-inline-end: 1.25em;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%);
+  background-position: right 0.62em center, right 0.36em center;
+  background-repeat: no-repeat;
+  background-size: 0.28em 0.28em;
+  cursor: pointer;
+  field-sizing: content;
+}
+[dir="rtl"] .in-text > select {
+  background-position: left 0.36em center, left 0.62em center;
+}
+.in-text > select option {
+  background: var(--paper);
+  color: var(--ink);
+}
+.in-text > :is(input, select):hover {
+  background-color: color-mix(in srgb, currentColor 12%, var(--field-paper, var(--paper-2)));
+}
+.in-text[data-wrong] > input {
+  border-color: var(--coral);
 }
 
 /* The slider is a slope: further up is more. What is filled is what is given. */

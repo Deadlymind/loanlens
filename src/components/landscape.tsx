@@ -3,8 +3,8 @@ import { type CSSProperties, type KeyboardEvent, memo, type PointerEvent, type R
 import { t } from "@/i18n";
 import type { Frequency } from "@/lib/loan/dates";
 import type { Formatter } from "@/lib/loan/format";
+import { acrossOf, bodyPath, capPath, dayOf, edgePath, facetsOf, foldsOf, type Frame, heightOf, isoOf, levelsOf, loanOf, marksOf, nearest, type Profile, wholeOf } from "@/lib/loan/mountain";
 import { sooner } from "@/lib/say";
-import { acrossOf, bodyPath, capPath, dayOf, edgePath, facetsOf, foldsOf, type Frame, heightOf, levelsOf, loanOf, marksOf, nearest, type Profile, wholeOf } from "@/lib/loan/mountain";
 import { useLocale } from "@/use-locale";
 import "./landscape.css";
 
@@ -14,7 +14,6 @@ export const frameOf = (profiles: readonly Profile[]): Frame => ({
   top: Math.max(...profiles.map((one) => one.top)),
 });
 
-const isoOf = (day: number) => new Date(day * 86_400_000).toISOString().slice(0, 10);
 export const acrossPercent = (day: number, frame: Frame) => acrossOf(day, frame) / 10;
 /** From the ground up. */
 export const upPercent = (amount: number, frame: Frame) => 100 - heightOf(amount, frame) / 10;
@@ -62,7 +61,7 @@ export function Walker({ load }: { load: number }) {
   const size = load <= 0 ? 0 : 0.4 + 0.6 * Math.min(1, load);
   return (
     <svg className="walker" viewBox="0 0 44 62" width={44} height={62} aria-hidden="true">
-      <path className="walker-pack" d="M3 20h12q3 0 3 3v17H6q-3 0-3-3Z" transform={`translate(18 40) scale(${size}) translate(-18 -40)`} />
+      <path className="walker-pack" d="M1 18h14q3 0 3 3v20H4q-3 0-3-3Z" transform={`translate(18 41) scale(${size}) translate(-18 -41)`} />
       <g className="walker-body">
         <circle cx="25" cy="8" r="6.5" />
         <path d="M18 17h9l1 11 7 4-2 4-10-4-1 6 6 8 2 15h-6l-2-13-7-8-3 10-7 11-4-3 5-9 3-15Z" />
@@ -80,16 +79,13 @@ const Fir = () => (
 );
 
 /** The ground that extra payments free: one tree for each whole year. */
-function Freed({ from, to, months, children }: { from: number; to: number; months: number; children: ReactNode }) {
+function Freed({ from, to, months }: { from: number; to: number; months: number }) {
   const trees = Math.min(45, Math.floor(months / 12));
   return (
-    <div className="freed" style={{ left: `${from}%`, width: `${Math.max(0, to - from)}%` }}>
-      <p>{children}</p>
-      <div className="trees" aria-hidden="true">
-        {Array.from({ length: trees }, (_, index) => (
-          <Fir key={index} />
-        ))}
-      </div>
+    <div className="freed" style={{ left: `${from}%`, width: `${Math.max(0, to - from)}%` }} aria-hidden="true">
+      {Array.from({ length: trees }, (_, index) => (
+        <Fir key={index} />
+      ))}
     </div>
   );
 }
@@ -108,7 +104,7 @@ export interface FinishProps {
 const keys: Record<string, number | undefined> = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -12, PageUp: 12 };
 
 /** The flag at the end. It can be dragged: the page then works out what it takes to be there by that day. */
-function Finish({ across, date, finish, saved }: { across: number; date: string; finish?: FinishProps; saved: boolean }) {
+function Finish({ across, date, finish, saved }: { across: number; date: string; finish?: FinishProps; saved: string }) {
   const drag = (event: PointerEvent<HTMLDivElement>) => {
     const plot = event.currentTarget.parentElement;
     if (!plot || !finish) return;
@@ -124,20 +120,21 @@ function Finish({ across, date, finish, saved }: { across: number; date: string;
     event.preventDefault();
     finish.onStep(by);
   };
-  const flag = (
-    <svg viewBox="0 0 34 58" width={34} height={58} aria-hidden="true">
-      <path className="flag-pole" d="M4 0h4v58H4Z" />
-      <path className="flag-cloth" d="M8 3h26l-8 10 8 10H8Z" />
-    </svg>
+  const inside = (
+    <>
+      <svg viewBox="0 0 34 58" width={34} height={58} aria-hidden="true">
+        <path className="flag-pole" d="M4 0h4v58H4Z" />
+        <path className="flag-cloth" d="M8 3h26l-8 10 8 10H8Z" />
+      </svg>
+      <span className="finish-words">
+        <strong>{date}</strong>
+        {saved ? <span>{saved}</span> : null}
+      </span>
+    </>
   );
-  const shared = { className: "finish", style: { left: `${across}%`, "--across": across / 100 } as CSSProperties, "data-saved": saved ? "" : undefined };
-  if (!finish)
-    return (
-      <div {...shared}>
-        {flag}
-        <span className="finish-date">{date}</span>
-      </div>
-    );
+  // Close to the right edge the flag blows to the left, where there is room.
+  const shared = { className: "finish", style: { left: `${across}%`, "--across": across / 100 } as CSSProperties, "data-saved": saved ? "" : undefined, "data-back": across > 93 ? "" : undefined };
+  if (!finish) return <div {...shared}>{inside}</div>;
   return (
     <div
       {...shared}
@@ -147,7 +144,7 @@ function Finish({ across, date, finish, saved }: { across: number; date: string;
       aria-valuemin={1}
       aria-valuemax={finish.most}
       aria-valuenow={finish.count}
-      aria-valuetext={date}
+      aria-valuetext={saved ? `${date}, ${saved}` : date}
       title={t("Drag the flag to the day you want to be free of it")}
       onPointerDown={(event) => {
         event.stopPropagation();
@@ -159,30 +156,35 @@ function Finish({ across, date, finish, saved }: { across: number; date: string;
       }}
       onKeyDown={press}
     >
-      {flag}
-      <span className="finish-date">{date}</span>
+      {inside}
     </div>
   );
 }
-
-const noRidges: readonly Ridge[] = [];
-const noMarks: readonly { day: number; label: string }[] = [];
 
 export interface Ridge {
   id: string;
   profile: Profile;
   frequency: Frequency;
   tone: string;
-  label?: string;
+  cap?: boolean;
+  /** A name that stands where this mountain ends. */
+  name?: string;
+  /** The name was typed by the visitor. */
+  own?: boolean;
+  /** A smaller mountain that stands in front of the walker's one. */
+  inFront?: boolean;
 }
 
+const noRidges: readonly Ridge[] = [];
+
 interface LandscapeProps {
+  /** The loan somebody walks along. */
   front: Profile;
   frequency: Frequency;
   fmt: Formatter;
   /** The same loan without the extra payments. */
   behind?: Profile | null;
-  /** More mountains between the two, the farthest first. */
+  /** More mountains, the farthest first. */
   ridges?: readonly Ridge[];
   /** Where the walker stands, as a day. */
   day: number;
@@ -192,14 +194,14 @@ interface LandscapeProps {
   saved?: { months: number; interest: string } | null;
   /** Names on the rock itself. Off where other mountains stand in front of it. */
   names?: boolean;
-  /** Something that stands on the ground, such as today. */
-  marks?: readonly { day: number; label: string }[];
+  /** Today, where the loan is already running. */
+  today?: string;
   className?: string;
   children?: ReactNode;
 }
 
 /** The loan as a landscape: time along the ground, what is still to be paid as height, and somebody walking down. */
-export function Landscape({ front, frequency, fmt, behind = null, ridges = noRidges, day, onDay, finish, saved = null, names = true, marks = noMarks, className = "", children }: LandscapeProps) {
+export function Landscape({ front, frequency, fmt, behind = null, ridges = noRidges, day, onDay, finish, saved = null, names = true, today = "", className = "", children }: LandscapeProps) {
   useLocale();
   const frame = useMemo(() => frameOf([front, ...(behind ? [behind] : []), ...ridges.map((ridge) => ridge.profile)]), [front, behind, ridges]);
   const last = front.days.length - 1;
@@ -214,17 +216,8 @@ export function Landscape({ front, frequency, fmt, behind = null, ridges = noRid
   const date = fmt.monthYear(front.dates[at]);
   const years = useMemo(() => marksOf(isoOf(frame.from), isoOf(frame.to), 8), [frame]);
   const levels = useMemo(() => levelsOf(frame.top, fmt.digits, 3), [frame, fmt.digits]);
-
-  // Each name stands a little way down its ridge, in the middle of the strip that can be seen of it.
-  const tags = ridges.flatMap((ridge, place) => {
-    if (!ridge.label) return [];
-    const { profile } = ridge;
-    const index = Math.min(profile.days.length - 1, Math.round(profile.days.length * 0.06));
-    const under = ridges[place + 1]?.profile ?? front;
-    const high = upPercent(wholeOf(profile, index), frame);
-    const low = upPercent(wholeOf(under, nearest(under, profile.days[index])), frame);
-    return high - low < 3.4 ? [] : [{ id: ridge.id, label: ridge.label, tone: ridge.tone, left: acrossPercent(profile.days[index], frame), bottom: (high + low) / 2 }];
-  });
+  const [behindIt, before] = [ridges.filter((ridge) => !ridge.inFront), ridges.filter((ridge) => ridge.inFront)];
+  const now = today && today > isoOf(frame.from) && today < isoOf(frame.to) ? acrossPercent(dayOf(today), frame) : null;
 
   const walk = (event: PointerEvent<HTMLDivElement>) => {
     if (event.type === "pointermove" && event.pointerType !== "mouse" && event.buttons === 0) return;
@@ -232,6 +225,7 @@ export function Landscape({ front, frequency, fmt, behind = null, ridges = noRid
     const share = (event.clientX - box.left) / box.width;
     onDay(front.days[nearest(front, frame.from + share * (frame.to - frame.from))]);
   };
+  const rock = (ridge: Ridge) => <Rock key={ridge.id} profile={ridge.profile} frame={frame} frequency={ridge.frequency} tone={ridge.tone} cap={ridge.cap} />;
 
   return (
     <div className={`land ${className}`}>
@@ -245,16 +239,11 @@ export function Landscape({ front, frequency, fmt, behind = null, ridges = noRid
         </div>
         <Drawing label={t("What is still to be paid, from {start} to {end}", { start: fmt.month(front.start), end: fmt.month(front.end) })}>
           {behind ? <Rock profile={behind} frame={frame} frequency={frequency} tone="far" /> : null}
-          {ridges.map((ridge) => (
-            <Rock key={ridge.id} profile={ridge.profile} frame={frame} frequency={ridge.frequency} tone={ridge.tone} />
-          ))}
+          {behindIt.map(rock)}
           <Rock profile={front} frame={frame} frequency={frequency} tone="near" cap />
+          {before.map(rock)}
+          {before.length ? <path className="path-again" d={edgePath(front, frame, wholeOf)} vectorEffect="non-scaling-stroke" /> : null}
         </Drawing>
-        {tags.map((tag) => (
-          <span key={tag.id} className={`ridge-name ${tag.tone}`} style={{ left: `${tag.left}%`, bottom: `${tag.bottom}%` }} aria-hidden="true">
-            {tag.label}
-          </span>
-        ))}
         {names ? (
           <>
             <div className="rock-name of-interest" style={{ left: `${start}%`, bottom: `${upPercent(front.balance[0], frame)}%`, height: `${upPercent(front.interest[0], frame)}%` }}>
@@ -270,32 +259,31 @@ export function Landscape({ front, frequency, fmt, behind = null, ridges = noRid
             <div className="spared" style={{ left: `${start}%`, bottom: `${upPercent(front.top, frame)}%`, height: `${upPercent(behind.top - front.top, frame)}%` }}>
               <span>{t("{amount} less", { amount: saved.interest })}</span>
             </div>
-            <Freed from={end} to={acrossPercent(behind.days[behind.days.length - 1], frame)} months={saved.months}>
-              {saved.months > 0 ? sooner(saved.months) : null}
-            </Freed>
+            <Freed from={end} to={acrossPercent(behind.days[behind.days.length - 1], frame)} months={saved.months} />
           </>
         ) : null}
         {children}
+        {ridges.map((ridge, index) =>
+          ridge.name ? (
+            <p key={ridge.id} className="ridge-end" style={{ left: `${acrossPercent(ridge.profile.days[ridge.profile.days.length - 1], frame)}%`, "--across": acrossPercent(ridge.profile.days[ridge.profile.days.length - 1], frame) / 100, "--row": index } as CSSProperties}>
+              <strong data-user-content={ridge.own ? "" : undefined}>{ridge.name}</strong> {fmt.monthYear(ridge.profile.end)}
+            </p>
+          ) : null,
+        )}
         <div className="plumb" style={{ left: `${across}%`, height: `${up}%` }} aria-hidden="true" />
         <div className="walks" style={{ left: `${across}%`, bottom: `${up}%` }} aria-hidden="true">
           <Walker load={front.interest[0] > 0 ? interest / front.interest[0] : 0} />
         </div>
-        <Finish across={end} date={fmt.monthYear(front.end)} finish={finish} saved={saved !== null} />
+        <Finish across={end} date={fmt.monthYear(front.end)} finish={finish} saved={saved && saved.months > 0 ? sooner(saved.months) : ""} />
       </div>
       <div className="axis">
         <div className="axis-plot">
-          {years
-            .filter((year) => Math.abs(acrossPercent(dayOf(year.date), frame) - 100) > 7)
-            .map((year) => (
-              <span key={year.date} className="year" style={{ left: `${acrossPercent(dayOf(year.date), frame)}%` }} aria-hidden="true">
-                {year.month ? fmt.monthYear(year.date) : year.date.slice(0, 4)}
-              </span>
-            ))}
-          {marks.map((mark) => (
-            <span key={mark.label} className="mark" style={{ left: `${acrossPercent(mark.day, frame)}%` }}>
-              {mark.label}
+          {years.map((year) => (
+            <span key={year.date} className="year" style={{ left: `${acrossPercent(dayOf(year.date), frame)}%` }} aria-hidden="true">
+              {year.month ? fmt.monthYear(year.date) : year.date.slice(0, 4)}
             </span>
           ))}
+          {now === null ? null : <span className="today" style={{ left: `${now}%` }} title={t("Today")} />}
           <div className="walk" style={{ left: `${start}%`, width: `${Math.max(0, end - start)}%` }}>
             <input type="range" min={0} max={last} step={1} value={at} aria-label={t("Walk along the loan")} aria-valuetext={`${date}: ${said}`} onChange={(event) => onDay(front.days[Number(event.target.value)])} />
           </div>

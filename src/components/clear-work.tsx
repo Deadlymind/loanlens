@@ -1,20 +1,21 @@
 "use client";
 import { useEffect, useState } from "react";
-import { plural, t } from "@/i18n";
+import { t } from "@/i18n";
 import { toast } from "@/kit";
-import type { Desk } from "@/lib/desk";
-import { forgetDesk, keptDesk } from "@/lib/kept";
+import { forgetWork, keptWork } from "@/lib/kept";
 import { useLocale } from "@/use-locale";
 
-/** Removes the loans from this device, after asking once. */
+type Kept = Awaited<ReturnType<typeof keptWork>>;
+
+/** Removes the loans of both designs from this device, after asking once. */
 export function ClearWork() {
   useLocale();
-  const [desk, setDesk] = useState<Desk | null | undefined>(undefined);
+  const [kept, setKept] = useState<Kept | null>(null);
   const [sure, setSure] = useState(false);
   useEffect(() => {
     let here = true;
-    keptDesk().then((found) => {
-      if (here) setDesk(found);
+    keptWork().then((found) => {
+      if (here) setKept(found);
     });
     return () => {
       here = false;
@@ -22,30 +23,32 @@ export function ClearWork() {
   }, []);
   const clear = async () => {
     try {
-      await forgetDesk();
-      setDesk(null);
+      await forgetWork();
+      setKept(await keptWork());
       setSure(false);
       toast.success(t("Your loans are gone from this device"));
     } catch {
       toast.error(t("The browser did not let LoanLens remove them. Clear the data of this site in the browser's settings."));
     }
   };
-  const found = desk
-    ? t("On this device: {open} on the desk and {saved} saved.", { open: plural(desk.loans.length, "{count} loan", "{count} loans"), saved: String(desk.saved.length) })
-    : desk === null
-      ? t("Nothing of yours is saved on this device.")
-      : t("Looking for saved work");
+  const classic = kept !== null && kept.classic.open + kept.classic.saved > 0;
+  const any = kept !== null && (kept.desk !== null || classic);
   return (
     <div className="clear-work">
-      <p role="status">{found}</p>
-      {desk && !sure ? (
+      <div role="status">
+        {kept === null ? <p>{t("Looking for saved work")}</p> : null}
+        {kept && !any ? <p>{t("Nothing of yours is saved on this device.")}</p> : null}
+        {kept?.desk ? <p>{t("Loans in this design: {open} on the desk, {saved} saved.", { open: kept.desk.loans.length, saved: kept.desk.saved.length })}</p> : null}
+        {kept && classic ? <p>{t("Loans in the classic design: {open} open, {saved} saved.", { open: kept.classic.open, saved: kept.classic.saved })}</p> : null}
+      </div>
+      {any && !sure ? (
         <button type="button" className="button" onClick={() => setSure(true)}>
           {t("Clear saved work")}
         </button>
       ) : null}
-      {desk && sure ? (
+      {any && sure ? (
         <>
-          <p>{t("This removes all of them for good. There is no undo.")}</p>
+          <p>{t("This removes the loans of both designs for good. There is no undo.")}</p>
           <p>
             <button type="button" className="button" onClick={() => void clear()}>
               {t("Remove them all")}

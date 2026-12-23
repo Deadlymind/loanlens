@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { t } from "@/i18n";
-import { linkTo } from "@/lib/desk";
+import { wayTo } from "@/lib/desk";
 import { type Basics, loanFrom } from "@/lib/home";
 import type { Formatter } from "@/lib/loan/format";
 import type { Resolved } from "@/lib/loan/scenario";
@@ -95,7 +95,7 @@ export function Cents({ basics, resolved, fmt }: { basics: Basics; resolved: Res
           </a>
           .
         </p>
-        <Link className="button" href={linkTo("", { loans: [loanFrom(basics)], currency: fmt.currency, format: "auto" })}>
+        <Link className="button" href={wayTo({ loans: [loanFrom(basics)], currency: fmt.currency, format: "auto" })}>
           Open this loan in the calculator
         </Link>
       </div>

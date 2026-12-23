@@ -1,8 +1,10 @@
 import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { scheduleCsv, scheduleXlsx } from "./export";
+import { factsOf } from "./facts";
 import { describeMonths, describePeriods, makeFormatter, parseNumber } from "./format";
 import { decodeShare, defaultScenario, encodeShare, resolve, sanitizeScenario, type Resolved, type Scenario } from "./scenario";
+import { dateCell } from "./xlsx";
 
 const make = (over: Partial<Scenario> = {}): Scenario => ({ ...defaultScenario("Test", "2026-01-15"), ...over });
 const ok = (scenario: Scenario, digits = 2): Resolved => {
@@ -162,6 +164,27 @@ describe("export", () => {
     expect(sheet).toContain('<c r="D2" s="1"><v>1199.1</v></c>');
     expect(sheet).toContain(`<row r="${resolved.schedule.rows.length + 2}">`);
     expect(strFromU8(files["xl/styles.xml"])).toContain('formatCode="#,##0.00"');
+  });
+
+  it("writes dates that a spreadsheet can sort and count with", () => {
+    // Excel shows 15 February 2026 as day 46068: 45658 is 1 January 2025, plus 365, plus 31, plus 14.
+    expect(dateCell("2025-01-01")).toEqual({ value: 45658, style: "date" });
+    const files = unzipSync(scheduleXlsx(resolved));
+    expect(strFromU8(files["xl/worksheets/sheet1.xml"])).toContain('<c r="B2" s="4"><v>46068</v></c>');
+    // The fifth cell style is number format 14, the short date of the reader's own country.
+    expect(strFromU8(files["xl/styles.xml"]).match(/<xf numFmtId="(\d+)"[^>]*xfId="0"[^>]*>/g)?.[4]).toContain('numFmtId="14"');
+  });
+
+  it("says the same in the summary as on the page", () => {
+    const facts = factsOf(resolved);
+    const said = (label: string) => facts.find((fact) => fact.label === label);
+    expect(said("Total interest")?.minor).toBe(resolved.summary.totalInterest);
+    expect(said("Payoff date")?.date).toBe(resolved.schedule.rows[resolved.schedule.rows.length - 1].date);
+    expect(said("Total cost (amount borrowed + interest + fees)")?.minor).toBe(200000_00 + resolved.summary.totalInterest + 1500_00 + resolved.schedule.totals.fee);
+    // What is not there is not said: this loan has no fee added to it.
+    expect(said("Starting balance (with financed fees)")).toBeUndefined();
+    const sheet = strFromU8(unzipSync(scheduleXlsx(resolved))["xl/worksheets/sheet3.xml"]);
+    expect(sheet).toContain(`<v>${resolved.summary.totalInterest / 100}</v>`);
   });
 });
 

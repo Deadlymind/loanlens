@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { t } from "@/i18n";
-import { linkTo } from "@/lib/desk";
+import { wayTo } from "@/lib/desk";
 import { type Basics, loanFrom, work } from "@/lib/home";
 import { describePeriods, type Formatter } from "@/lib/loan/format";
 import { profileOf } from "@/lib/loan/mountain";
@@ -16,8 +16,9 @@ type Pair = "term" | "rate" | "type";
 /** The loan from above and the same loan with one thing changed. */
 function pairOf(basics: Basics, pair: Pair): [Scenario, Scenario] {
   const { rate, years } = basics;
-  const first: Scenario = { ...loanFrom(basics), id: "first", name: "" };
-  const other = (change: Partial<Basics>, more: Partial<Scenario> = {}): Scenario => ({ ...loanFrom({ ...basics, ...change }), id: "second", slot: 1, name: "", ...more });
+  // Without extra payments, so that only one thing differs and each loan runs to its own end.
+  const first: Scenario = { ...loanFrom({ ...basics, extra: 0 }), id: "first", name: "" };
+  const other = (change: Partial<Basics>, more: Partial<Scenario> = {}): Scenario => ({ ...loanFrom({ ...basics, extra: 0, ...change }), id: "second", slot: 1, name: "", ...more });
   if (pair === "term") return [first, other({ years: years > 1.5 ? Math.max(1, Math.round((years * 2) / 3)) : years / 2 })];
   // Without interest there is nothing to take away: then the other loan costs a point.
   if (pair === "rate") return [first, other({ rate: rate > 0 ? Math.max(0, Math.round((rate - 1) * 1000) / 1000) : 1 })];
@@ -51,6 +52,7 @@ export function Two({ basics, fmt }: { basics: Basics; fmt: Formatter }) {
     <section className="two">
       <div className="two-words">
         <h2>Two loans, two mountains</h2>
+        <p>The same loan twice, with one thing changed and no extra payments.</p>
         <Choice
           label={t("What is different")}
           hideLabel
@@ -87,21 +89,25 @@ export function Two({ basics, fmt }: { basics: Basics; fmt: Formatter }) {
             ))}
           </tbody>
         </table>
-        <Link className="linklike" href={linkTo("", { loans, currency: fmt.currency, format: "auto" })}>
+        <Link className="linklike" href={wayTo({ loans, currency: fmt.currency, format: "auto" })}>
           Compare these two in the calculator
         </Link>
       </div>
       <div className="two-picture">
-        <Drawing label={t("Two loans as two mountains, {first} and {second}", { first: names[0], second: names[1] })}>
-          {order.map((index, place) => (
-            <Rock key={index} profile={profiles[index]} frame={frame} frequency="monthly" tone={place === 0 ? "back" : "near"} cap />
+        <div className="two-land">
+          <Drawing label={t("Two loans as two mountains, {first} and {second}", { first: names[0], second: names[1] })}>
+            {order.map((index, place) => (
+              <Rock key={index} profile={profiles[index]} frame={frame} frequency="monthly" tone={place === 0 ? "back" : "near"} cap />
+            ))}
+          </Drawing>
+        </div>
+        <div className="two-ground">
+          {order.map((index) => (
+            <span key={index} className="two-end" style={{ left: `${acrossPercent(profiles[index].days[profiles[index].days.length - 1], frame)}%` }}>
+              {names[index]}
+            </span>
           ))}
-        </Drawing>
-        {order.map((index, place) => (
-          <span key={index} className="two-end" data-place={place} style={{ left: `${acrossPercent(profiles[index].days[profiles[index].days.length - 1], frame)}%` }}>
-            {names[index]}
-          </span>
-        ))}
+        </div>
       </div>
     </section>
   );

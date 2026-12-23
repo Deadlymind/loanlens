@@ -1,31 +1,13 @@
 "use client";
 import { useMemo, useState } from "react";
 import { t } from "@/i18n";
+import { layers, paidIn, splitOf } from "@/lib/bars";
 import { turning } from "@/lib/home";
 import type { ScheduleRow } from "@/lib/loan/engine";
 import type { Formatter } from "@/lib/loan/format";
 import type { Resolved } from "@/lib/loan/scenario";
 import { useLocale } from "@/use-locale";
 import { Rich } from "../rich";
-
-const paid = (row: ScheduleRow) => row.principal + row.interest + row.extra;
-
-/** Every payment as one thin column: extra at the bottom, the repaid part above it, the interest on top. */
-function layers(rows: readonly ScheduleRow[], most: number) {
-  const width = 1000 / rows.length;
-  const x = (index: number) => Math.round(index * width * 10) / 10;
-  const y = (amount: number) => Math.round((1 - amount / most) * 10000) / 100;
-  const between = (low: (row: ScheduleRow) => number, high: (row: ScheduleRow) => number) => {
-    const upper = rows.map((row, index) => `${index ? "V" : "M0 "}${y(high(row))}H${x(index + 1)}`).join("");
-    const lower = [...rows].reverse().map((row, index) => `V${y(low(row))}H${x(rows.length - 1 - index)}`);
-    return `${upper}${lower.join("")}Z`;
-  };
-  return {
-    extra: between(() => 0, (row) => row.extra),
-    repaid: between((row) => row.extra, (row) => row.extra + row.principal),
-    interest: between((row) => row.extra + row.principal, paid),
-  };
-}
 
 function Bar({ title, row, most, fmt, chosen = false }: { title: string; row: ScheduleRow; most: number; fmt: Formatter; chosen?: boolean }) {
   const height = (amount: number) => ({ height: `${(amount / most) * 100}%` });
@@ -65,9 +47,14 @@ export function Inside({ resolved, fmt }: { resolved: Resolved; fmt: Formatter }
   const turn = turning(rows);
   const [picked, setPicked] = useState<number | null>(null);
   const at = Math.min(last, picked ?? (turn > 0 ? turn : Math.round(last / 2)));
-  const most = useMemo(() => rows.reduce((top, row) => Math.max(top, paid(row)), 0), [rows]);
-  const band = useMemo(() => layers(rows, most), [rows, most]);
-  const share = (row: ScheduleRow) => fmt.percent((row.interest / paid(row)) * 100, 0);
+  const columns = useMemo(() => rows.map(splitOf), [rows]);
+  const most = useMemo(() => columns.reduce((top, one) => Math.max(top, paidIn(one)), 0), [columns]);
+  const band = useMemo(() => layers(columns, most), [columns, most]);
+  // The last payment often holds less than one percent of interest, and that is not the same as none.
+  const share = (row: ScheduleRow) => {
+    const part = (row.interest / paidIn(splitOf(row, 0))) * 100;
+    return fmt.percent(part, part > 0 && part < 1 ? 1 : 0);
+  };
   const row = rows[at];
 
   return (
