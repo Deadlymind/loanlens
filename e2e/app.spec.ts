@@ -34,6 +34,8 @@ const field = (page: Page, name: string): Locator => page.getByRole("spinbutton"
 const slider = (page: Page, name: string): Locator => page.getByRole("slider", { name, exact: true });
 const answer = (page: Page): Locator => page.locator(".answer");
 const tab = (page: Page, name: string): Locator => page.getByRole("tab", { name, exact: true });
+/** A sentence, with or without the invisible joiner that keeps a comma or a full stop with the value before it. */
+const said = (text: string): RegExp => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+").replace(/(\\\.|[,:;])/g, "\\u2060?$1"));
 const place = (page: Page, name: string): Locator => page.getByRole("navigation", { name: "Parts of the calculator" }).getByRole("button", { name, exact: true });
 /** A line of a list of names and figures. */
 const line = (page: Page, name: string, within = ".tool-panel"): Locator => page.locator(within).locator("dl > div, .fact", { hasText: name }).first();
@@ -153,12 +155,12 @@ test("on a loan that is being paid back an extra counts from the next payment", 
   await tab(page, "Pay extra").click();
   await page.getByLabel("Free of it by").fill("2029-04-15");
   // Twenty payments are made. From the first one on 127.32 would do, but nobody can go back and pay it.
-  await expect(page.locator(".aims")).toContainText("That takes 233.69 extra with each payment from Jan 15, 2027 on.");
+  await expect(page.locator(".aims")).toContainText(said("That takes 233.69 extra with each payment from Jan 15, 2027 on."));
   await expect(page.locator(".aims")).toContainText("1,220.11 less interest");
   await page.getByRole("button", { name: "Pay this extra" }).first().click();
   await expect(field(page, "Extra with every payment")).toHaveValue("233.69");
   await expect(page.getByLabel("Day from which the extra is paid")).toHaveValue("2027-01-15");
-  await expect(answer(page)).toContainText("Done in April 2029 instead of April 2031, with 1,220 less interest.");
+  await expect(answer(page)).toContainText(said("Done in April 2029 instead of April 2031, with 1,220 less interest."));
   // It is in the loan already: the same button would change nothing.
   await expect(page.getByRole("button", { name: "Pay this extra" })).toHaveCount(1);
   // Another one begins with the next payment as well, also when it is typed.
@@ -457,8 +459,8 @@ test("a rate that changes is in the answer, in the figures and beside another lo
   await fill(page, "New rate", "7");
   // 200,000 at 6% from January 2027 on and at 7% from 2030 on, over 30 years.
   await expect(answer(page)).toContainText("1,199.10 a month");
-  await expect(answer(page)).toContainText("From February 2030 on the payment is 1,321.76.");
-  await expect(answer(page)).toContainText(/The interest alone comes to 271,419\u2060?\./);
+  await expect(answer(page)).toContainText(said("From February 2030 on the payment is 1,321.76."));
+  await expect(answer(page)).toContainText(said("The interest alone comes to 271,419."));
   await expect(page.getByRole("region", { name: "What each rate change does" })).toContainText("1,321.76");
 
   // One point more from 2032 on, with the payment kept: the one of 2030, not the one from before.
