@@ -663,6 +663,28 @@ test.describe("on a phone", () => {
     expect(await overflow(page)).toEqual([]);
   });
 
+  test("the sign at the end leaves the walker free, however short the way gets", async ({ page }) => {
+    const [sign, walker] = [page.locator(".finish-words").first(), page.locator(".walker-body").first()];
+    for (const [route, name] of [
+      ["/", "A little extra each month"],
+      [calculator, "Extra with every payment"],
+    ]) {
+      await page.goto(route);
+      await settle(page);
+      for (const [extra, end] of [
+        ["120", "Oct 2050"],
+        ["360", "Mar 2044"],
+        ["600", "Aug 2040"],
+        ["900", "Nov 2037"],
+      ]) {
+        await fill(page, name, extra);
+        await expect(sign).toContainText(end);
+        expect(await meet(walker, sign), `${route} with ${extra} more`).toBe(false);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+      }
+    }
+  });
+
   test("billions stay inside the smallest phone", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await begin(page);

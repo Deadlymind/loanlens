@@ -1111,11 +1111,16 @@
   }
   .view-land {
     --from-top: 38px;
+    --flag: 0.7;
     height: clamp(190px, 27svh, 350px);
   }
   .view-land .walker {
     transform: scale(0.62);
     transform-origin: 50% 100%;
+  }
+  .view-land .finish-words {
+    font-size: 1rem;
+    line-height: 1.2;
   }
   .view-land .rock-name,
   .view-land .spared {
@@ -1303,6 +1308,7 @@
 @media (min-width: 960px) and (max-height: 800px) {
   .view-land {
     --from-top: max(60px, var(--sky-room, 0px));
+    --flag: 0.8;
   }
   .view-land .walker {
     transform: scale(0.8);
