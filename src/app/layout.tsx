@@ -1,3 +1,4 @@
+import { DesignArrives } from "@/design/arrive";
 import { LanguageRuntime } from "./language";
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Instrument_Sans, JetBrains_Mono } from "next/font/google";
@@ -48,6 +49,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" suppressHydrationWarning className={`${body.variable} ${display.variable} ${figures.variable} h-full antialiased`}>
+      <head>
+        <DesignArrives here="classic" keeps />
+      </head>
       <body className="flex min-h-full flex-col">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <TooltipProvider delayDuration={300}>{children}</TooltipProvider>

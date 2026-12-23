@@ -6,6 +6,10 @@ A free loan and mortgage calculator with a full amortization schedule that runs 
 
 LoanLens describes arithmetic only. Its results are estimates for illustration and are not financial advice, an offer of credit or a lender's quote, and the app makes no recommendation about what to borrow or which product to choose.
 
+## Two designs
+
+Two designs of this app live at the same address: the classic one, which visitors see first, and the new one. The button in the header changes between them, and a cookie remembers the choice. This branch holds the classic design; the new one is in the branch [`new-design`](https://github.com/Deadlymind/loanlens/tree/new-design). `.github/workflows/publish.yml` builds both and publishes them together, and `src/design/` explains how the change works.
+
 ## Features
 
 - **Inputs**: loan amount, or price and down payment (as an amount or a percentage); annual interest rate; term in years and months; start date; payment frequency (monthly, semi-monthly, bi-weekly, weekly, quarterly); compounding (same as the payments, or monthly, quarterly, semi-annual, annual or daily, including the semi-annual convention used for Canadian mortgages).
