@@ -210,7 +210,7 @@ export function Figures({ resolved, front, day, onDay, fmt }: { resolved: Resolv
         <Fact name={t("Last payment")} value={t("{amount} on {date}", { amount: fmt.money(last.payment + last.extra), date: fmt.date(last.date) })} more={t(methodNotes.find((note) => note.title === "Final payment")?.text ?? "")} />
         {saved ? <Fact name={t("Saved by extra payments")} value={saved.months > 0 ? t("{amount}, {time}", { amount: fmt.money(saved.interest), time: sooner(saved.months) }) : fmt.money(saved.interest)} more={t("{payments} fewer than without them. {explained}", { payments: paymentCount(saved.periods), explained: explained("Extra payment") })} /> : null}
         <Fact name={t("Interest for each {one} borrowed", { one: fmt.money(one) })} value={fmt.money(Math.round(summary.interestRatio * one))} more={t("Total interest divided by the amount borrowed.")} />
-        {summary.principal !== summary.loanAmount ? <Fact name={t("Loan with the fees added")} value={fmt.money(summary.principal)} more={explained("Up-front fee")} /> : null}
+        {summary.principal !== summary.loanAmount ? <Fact name={t("Loan with the fees added")} value={fmt.money(summary.principal)} more={explained("Fees at the start")} /> : null}
         {summary.effective ? (
           <Fact name={t("Effective annual cost (estimate)")} value={fmt.percent(summary.effective.effective)} more={t("{explained} Without compounding it is {nominal}.", { explained: explained("Effective annual cost"), nominal: fmt.percent(summary.effective.nominal) })} />
         ) : null}

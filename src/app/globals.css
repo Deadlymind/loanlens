@@ -39,6 +39,8 @@
   --on-fill: #ffffff;
 
   --font: var(--font-kumbh), "Loadout Script", system-ui, sans-serif;
+  /* Digits of one width, for figures that stand in columns or change while one looks at them. */
+  --figures: var(--font-figures), var(--font);
   --gutter: clamp(18px, 4.4vw, 64px);
 
   --k-paper: var(--paper);
@@ -111,7 +113,6 @@ body {
   font-family: var(--font);
   font-size: 17px;
   line-height: 1.55;
-  font-variant-numeric: tabular-nums;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
 }
@@ -180,6 +181,9 @@ textarea {
   color: inherit;
   font: inherit;
   letter-spacing: inherit;
+}
+:is(table, input, select, dd, output, time) {
+  font-family: var(--figures);
 }
 button {
   cursor: pointer;
@@ -707,9 +711,6 @@ svg {
   opacity: 0;
 }
 
-.num {
-  font-variant-numeric: tabular-nums;
-}
 .is-interest {
   color: var(--coral-text);
 }

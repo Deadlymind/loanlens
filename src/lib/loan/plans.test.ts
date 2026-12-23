@@ -62,7 +62,7 @@ describe("free of it by a day", () => {
 describe("what a payment is good for", () => {
   it("works out the extra, the term and the amount", () => {
     const answer = whatPays(plain, 150_00, 100_00, 720);
-    expect(answer).toMatchObject({ extra: 50_00, periods: 8, amount: 1800_05 });
+    expect(answer).toMatchObject({ extra: 50_00, periods: 8, amount: 1800_00 });
     expect(answer.schedule?.rows).toHaveLength(8);
   });
 
@@ -72,8 +72,8 @@ describe("what a payment is good for", () => {
     expect(answer.schedule).toBeNull();
     // 1,000.00 is exactly the first interest, so the debt would never go down.
     expect(answer.periods).toBeNull();
-    // 1,000 ÷ 0.0059955 = 166,791.61: the most that 360 payments of 1,000.00 repay.
-    expect(Math.abs(answer.amount - 166_791_61)).toBeLessThan(100);
+    // 1,000 ÷ 0.0059955 = 166,791.61: what 360 payments of 1,000.00 repay.
+    expect(answer.amount).toBe(166_791_61);
   });
 });
 

@@ -34,9 +34,10 @@ async function fileFrom(page: Page, act: () => Promise<void>): Promise<{ name: s
   const got = await waiting;
   return { name: got.suggestedFilename(), bytes: readFileSync(await got.path()) };
 }
+const choice = (page: Page, item: string): Locator => page.locator(".menu").getByRole("button", { name: new RegExp(`^${item}`) });
 async function download(page: Page, item: string): Promise<{ name: string; bytes: Buffer }> {
   await page.getByRole("button", { name: "Download", exact: true }).click();
-  return fileFrom(page, () => page.getByRole("menuitem", { name: new RegExp(`^${item}`) }).click());
+  return fileFrom(page, () => choice(page, item).click());
 }
 
 test("the example shows its figures, and a change can be taken back and made again", async ({ page }) => {
@@ -89,10 +90,10 @@ test("each of the four questions finds its answer", async ({ page }) => {
 test("what cannot be read is said, and never guessed", async ({ page }) => {
   await begin(page);
   await field(page, "Loan amount").fill("twelve");
-  await expect(page.getByRole("alert")).toContainText("“twelve” is not a number. 200,000 still counts.");
+  await expect(page.locator(".wrong")).toContainText("“twelve” is not a number. 200,000 still counts.");
   await expect(answer(page)).toContainText("1,199.10");
   await field(page, "Annual interest rate").fill("120");
-  await expect(page.getByRole("alert")).toContainText("Between 0 and 100");
+  await expect(page.locator(".wrong")).toContainText("Between 0 and 100");
   // Typed key by key, with thousands and a decimal sign as people write them.
   await field(page, "Loan amount").fill("");
   await field(page, "Loan amount").pressSequentially("300,000.50");
@@ -105,18 +106,18 @@ test("the way down can be walked and the flag be moved with the keyboard alone",
   const walk = slider(page, "Walk along the loan");
   await walk.focus();
   await page.keyboard.press("Home");
-  await expect(walk).toHaveAttribute("aria-valuetext", /January 2027: .* to go/);
+  await expect(walk).toHaveAttribute("aria-valuetext", /^Jan 2027: 351,876 to go, 151,876 of it interest$/);
   for (let step = 0; step < 3; step++) await page.keyboard.press("ArrowRight");
-  await expect(walk).toHaveAttribute("aria-valuetext", /April 2027/);
+  await expect(walk).toHaveAttribute("aria-valuetext", /^Apr 2027/);
   // The third payment: 0.5 % of what is owed after two of them.
   await expect(line(page, "Interest")).toContainText("996.00");
   await page.keyboard.press("End");
-  await expect(walk).toHaveAttribute("aria-valuetext", "January 2048: Nothing left to pay");
+  await expect(walk).toHaveAttribute("aria-valuetext", "Jan 2048: Nothing left to pay");
 
   const flag = slider(page, "End of the loan");
   await flag.focus();
   await page.keyboard.press("PageDown");
-  await expect(flag).toHaveAttribute("aria-valuetext", /^January 2047/);
+  await expect(flag).toHaveAttribute("aria-valuetext", /^Jan 2047, 10 years sooner$/);
   // One year sooner, 240 payments: this much extra is the least that does it.
   await expect(field(page, "Extra with every payment")).toHaveValue("233.77");
   await page.keyboard.press("Control+z");
@@ -205,7 +206,13 @@ test("aims, higher rates, a switch and what counts are worked out", async ({ pag
   await expect(page.getByRole("group", { name: "Loans on the desk" }).getByRole("button", { pressed: false }).first()).toBeVisible();
 
   await tab(page, "What counts").click();
-  await expect(page.locator(".counts li").first()).toContainText("Interest rate");
+  // One step of each, worked out one by one: the extra payment counts most here, the rate comes next.
+  await expect(page.locator(".counts li").first()).toContainText("Extra payment");
+  await expect(page.locator(".counts li").first()).toContainText("+30,662");
+  await expect(page.locator(".counts li").first()).toContainText("−21,305");
+  await expect(page.locator(".counts li").nth(1)).toContainText("Interest rate");
+  await expect(page.locator(".counts li").nth(1)).toContainText("−26,524");
+  await expect(page.locator(".counts li").nth(1)).toContainText("+26,129");
   expect(problems).toEqual([]);
 });
 
@@ -225,11 +232,14 @@ test("loans side by side, saved under a name and brought back", async ({ page })
   await page.getByRole("button", { name: "Close" }).first().click();
   await page.getByRole("button", { name: /^Remove / }).first().click();
   await expect(page.getByRole("group", { name: "Loans on the desk" }).getByRole("button", { pressed: true })).toHaveText("The old lighthouse");
-  await saved(page);
+  await fill(page, "Extra with every payment", "0");
+  await tab(page, "Figures").click();
   await page.reload();
   await settle(page);
+  await expect(field(page, "Extra with every payment")).toHaveValue("0");
   await page.getByRole("button", { name: "Saved loans", exact: true }).click();
   await page.getByRole("button", { name: "Compare The shorter way" }).click();
+  await expect(tab(page, "Compare")).toHaveAttribute("aria-selected", "true");
   await expect(table.locator("thead th")).toHaveCount(2);
   await page.getByRole("button", { name: "Saved loans", exact: true }).click();
   await page.getByRole("button", { name: "Delete The shorter way" }).click();
@@ -261,7 +271,7 @@ test("the files hold the loan", async ({ page }) => {
   expect(rows[252]).toMatch(/^252,2048-01-01,/);
 
   await page.getByRole("button", { name: "Download", exact: true }).click();
-  await page.getByRole("menuitem", { name: /^Payment dates/ }).click();
+  await choice(page, "Payment dates").click();
   await page.getByLabel("From", { exact: true }).fill("2047-12-01");
   const dates = await fileFrom(page, () => page.getByRole("button", { name: "Download the calendar file" }).click());
   const calendar = dates.bytes.toString("utf8");
@@ -404,7 +414,7 @@ test.describe("on a phone", () => {
   test("the slope of the extra payment follows the finger", async ({ page }) => {
     await begin(page);
     const wedge = page.locator(".form .wedge input");
-    await wedge.scrollIntoViewIfNeeded();
+    await wedge.focus();
     const box = await wedge.boundingBox();
     if (!box) throw new Error("no slope");
     await page.touchscreen.tap(box.x + box.width * 0.75, box.y + box.height / 2);

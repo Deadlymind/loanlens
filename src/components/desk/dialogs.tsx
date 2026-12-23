@@ -3,7 +3,7 @@ import { Copy, Search, Share2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { plural, t } from "@/i18n";
 import { copy } from "@/kit";
-import { deleteSaved, linkTo, MAX_SAVED, openSaved, type SavedLoan, saveLoan } from "@/lib/desk";
+import { deleteSaved, isSample, linkTo, MAX_SAVED, openSaved, type SavedLoan, saveLoan } from "@/lib/desk";
 import { addMonths } from "@/lib/loan/dates";
 import { upcoming } from "@/lib/loan/calendar";
 import { describeMonths, type Formatter, makeFormatter } from "@/lib/loan/format";
@@ -17,13 +17,14 @@ import type { DeskState } from "./use-desk";
 /* ---------- Saved loans ---------- */
 
 function SavedItem({ item, state, onClose, fmt }: { item: SavedLoan; state: DeskState; onClose: () => void; fmt: Formatter }) {
-  const { desk, change, undoable } = state;
+  const { desk, change, setTool, undoable } = state;
   const own = makeFormatter(item.currency, fmt.locale ?? "auto");
   const { scenario } = item;
   const amount = scenario.amountMode === "price" ? scenario.price : scenario.amount;
   const what = [scenario.solve === "amount" ? "" : own.field(amount), scenario.solve === "rate" ? "" : own.percent(scenario.rate), scenario.solve === "term" ? "" : describeMonths(scenario.termYears * 12 + scenario.termMonths)].filter(Boolean).join(", ");
   const open = (beside: boolean) => {
     change((now) => openSaved(now, item.id, beside), "open");
+    if (beside) setTool("compare");
     onClose();
     const alone = desk.loans.length === 1 && !beside;
     // The figures of two currencies cannot stand on one desk without a word.
@@ -38,7 +39,7 @@ function SavedItem({ item, state, onClose, fmt }: { item: SavedLoan; state: Desk
       <button type="button" className="quiet is-take" aria-label={t("Open {name}", { name: item.name })} onClick={() => open(false)}>
         {t("Open")}
       </button>
-      {desk.loans.length < MAX_SCENARIOS ? (
+      {desk.loans.length < MAX_SCENARIOS && !isSample(desk) ? (
         <button type="button" className="quiet is-take" aria-label={t("Compare {name}", { name: item.name })} onClick={() => open(true)}>
           {t("Compare")}
         </button>

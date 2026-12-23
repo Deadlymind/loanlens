@@ -1,11 +1,15 @@
 export const faqs: { q: string; a: string }[] = [
   {
+    q: "What does the mountain show?",
+    a: "Time runs along the ground, and the height is what is still to be paid. Blue is the loan, coral is the interest still to come, and the white line on top is the way down. With extra payments the mountain gets smaller, and the pale ridge behind it is the same loan without them. The flag stands on the day of the last payment, and each tree on the free ground is a year you are done sooner.",
+  },
+  {
     q: "Is LoanLens really free?",
-    a: "Yes. LoanLens is free, with no ads or account required. You can calculate and export as often as you like and compare up to four scenarios at a time.",
+    a: "Yes. There is no account, no advertising and no paid part, and the source code is public.",
   },
   {
     q: "Are the numbers I enter sent anywhere?",
-    a: "LoanLens calculates and saves scenarios in your browser. If you share a link, anyone with it can see your scenario names, loan details and display settings.",
+    a: "No. LoanLens works everything out in your browser and keeps your loans there. A link you share carries the names and figures of the loans on your desk, so whoever has it can read them. They stand behind the # sign, a part of the address that browsers do not send to a server.",
   },
   {
     q: "Is this financial advice or a quote from a lender?",
@@ -24,12 +28,12 @@ export const faqs: { q: string; a: string }[] = [
     a: "Because the regular payment is rounded to the nearest cent, a few cents are over- or under-paid each period. The last payment is set to whatever clears the remaining balance, so it is usually slightly higher or lower than the rest. With extra payments it can be much smaller, because the loan ends part-way through a period's usual payment.",
   },
   {
-    q: "What does \"solve for\" do?",
+    q: "What do the four choices under “Work out” do?",
     a: "A loan links four numbers: the amount, the interest rate, the term and the payment. Give any three and LoanLens works out the fourth. You can find the payment for a loan, the amount a given payment repays, how long a given payment takes to clear a loan, or the interest rate implied by an amount, term and payment. The rate is found numerically, since there is no formula that isolates it.",
   },
   {
-    q: "What is the difference between payment frequency and compounding?",
-    a: "Payment frequency is how often you pay: monthly, twice a month, every two weeks, weekly or quarterly. Compounding is how often interest is added when the rate is quoted. Most loans compound each time a payment is due, which is the default. Some markets quote differently; Canadian fixed-rate mortgages, for example, compound semi-annually, and you can choose that convention.",
+    q: "How do I find out what it takes to be done by a certain day?",
+    a: "Drag the flag to that day, or enter it under “Pay extra”. LoanLens looks for the smallest extra payment, to the cent, with which the last payment falls on or before that day. If you know what you can pay instead, enter that and read off when the loan is done, or how large a loan it would repay.",
   },
   {
     q: "How do extra payments work here?",
@@ -37,7 +41,19 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "How are rate changes handled?",
-    a: "Add a date and a new rate for each change, as on an adjustable-rate loan or a mortgage that renews. The new rate applies from the first payment period that starts on or after that date. For level-payment loans the payment is recalculated so the scheduled balance is cleared over the payments still to come, and a table shows what each change does to the payment. Extra payments you have made do not lower the recalculated payment; they shorten the loan instead.",
+    a: "Add a date and a new rate for each change, as on an adjustable-rate loan or a mortgage that renews. The new rate applies from the first payment period that starts on or after that date. You choose what gives way: the payment, which is worked out anew so that the loan still ends on time, or the end, which moves while the payment stays the same. A table shows what each change does. Extra payments you have made do not lower the new payment, they shorten the loan instead.",
+  },
+  {
+    q: "What does “If rates rise” work out?",
+    a: "The same loan with a rate that is one, two or three points higher from the day you choose until the end. Everything else stays as it is, and you decide whether the payment grows or the end moves. It is a what-if and no forecast: nobody knows what rates will do.",
+  },
+  {
+    q: "When does it pay to refinance?",
+    a: "LoanLens lets the old loan and the new one run side by side from the day of the switch and adds up the interest, the fees and what the switch costs. The switch has paid for itself with the first payment after which the new loan has cost no more than the old one would have. A new loan that runs longer can fall behind again later, and then that is said as well. Taxes, and any cost you do not enter, are left out.",
+  },
+  {
+    q: "What is the difference between payment frequency and compounding?",
+    a: "Payment frequency is how often you pay: monthly, twice a month, every two weeks, weekly or quarterly. Compounding is how often interest is added when the rate is quoted. Most loans compound each time a payment is due, which is the default. Some markets quote differently; Canadian fixed-rate mortgages, for example, compound semi-annually, and you can choose that convention.",
   },
   {
     q: "What is the effective annual cost, and why is it called an estimate?",
@@ -48,19 +64,27 @@ export const faqs: { q: string; a: string }[] = [
     a: "They are shown separately. You can enter property tax, insurance and other regular charges to see the full amount leaving your account each period, but they are not included in total interest, total cost or the effective annual cost, because they are not a cost of borrowing.",
   },
   {
+    q: "What is left out?",
+    a: "Interest by the day: every period counts as equally long, while some lenders count the days, so that February costs a little less than March. Penalties for paying early, taxes, exchange rates and inflation are left out as well. The figures are those of a loan that is paid on time from the first day to the last.",
+  },
+  {
     q: "Can I use a currency other than dollars?",
     a: "Yes. Choose a currency symbol and a number format, for example euros written as 1.234,56. This only changes how amounts are displayed and how many decimal places the currency uses (yen has none). LoanLens does not convert between currencies or use exchange rates.",
   },
   {
     q: "How do I compare loans?",
-    a: "Add up to four scenarios. Each new one starts as a copy of the scenario you are viewing, so you can change one thing at a time. The Compare tab puts the scenarios side by side, shades the values that differ from the first scenario and shows the size of each difference.",
+    a: "Under “Compare” up to four loans stand side by side, in a table and as mountains one behind the other. A new one starts as a copy of the loan you are looking at, so you can change one thing at a time. The table shows how far each figure is from the first loan. Loans you have saved can be put beside the others too.",
   },
   {
-    q: "What can I export?",
-    a: "The full schedule can be downloaded as a CSV file or an Excel workbook (.xlsx) with the schedule, a yearly roll-up and a summary. There is also a print-friendly report, which you can save as a PDF from your browser's print dialog.",
+    q: "What can I take with me?",
+    a: "An Excel workbook (.xlsx) with every payment, the years and a summary, or the schedule as a CSV file. A report for paper, which you can save as a PDF in the print window of your browser. The payment dates as a calendar file, with a reminder if you want one. And a link that opens the loans on another device.",
   },
   {
     q: "Does it work offline?",
-    a: "Once the calculator page has loaded, calculations, charts and exports keep working without a connection, because nothing depends on a server.",
+    a: "Yes, after the first visit. LoanLens then stays on your device and needs no connection for the figures or the files. You can also install it like an app from the menu of your browser.",
+  },
+  {
+    q: "I used the classic design before. Where are my loans?",
+    a: "They open here as well. LoanLens has two designs, and each keeps its own loans. This one copies what you have saved in the classic design and leaves the original there as it is. What you change here is not carried back.",
   },
 ];

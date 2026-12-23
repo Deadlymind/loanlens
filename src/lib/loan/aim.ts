@@ -43,7 +43,7 @@ export interface Affordable {
   schedule: Schedule | null;
   /** The fewest payments of this size that repay the loan, or null when they never do. */
   periods: number | null;
-  /** The largest loan these payments repay in the same time. */
+  /** The loan these payments repay in the same time. */
   amount: number;
 }
 

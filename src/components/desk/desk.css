@@ -456,6 +456,11 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 0.26em;
 }
+.fact summary strong,
+.effect strong,
+.more-now {
+  font-family: var(--figures);
+}
 .fact summary strong {
   font-weight: 640;
   text-align: end;
@@ -1034,6 +1039,12 @@
   .effect-bar {
     grid-column: 1 / -1;
     grid-row: 2;
+  }
+}
+/* What gets the focus never hides behind the mountain or the bar at the bottom. */
+@media (max-width: 959px) and (min-height: 521px) {
+  html:has(.places) {
+    scroll-padding-block: calc(25svh + 170px) calc(76px + env(safe-area-inset-bottom));
   }
 }
 /* A phone on its side has no room for a mountain that stays. */

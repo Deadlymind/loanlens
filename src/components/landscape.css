@@ -218,6 +218,10 @@
   stroke-width: 2.5px;
 }
 
+.levels,
+.axis {
+  font-family: var(--figures);
+}
 .finish {
   position: absolute;
   bottom: 0;
