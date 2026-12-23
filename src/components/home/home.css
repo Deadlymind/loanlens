@@ -792,3 +792,25 @@
     display: none;
   }
 }
+
+/* The names in the worked line and the months keep their words whole: "Погашение", "февр. 2027 г.". */
+html:not([lang="en"]) .sum p {
+  grid-template-columns: minmax(min-content, 0.8fr) minmax(0, 1.7fr) auto;
+}
+html:not([lang="en"]) .sum p > span:first-child,
+html:not([lang="en"]) .cents tbody button {
+  overflow-wrap: normal;
+}
+@media (min-width: 601px) {
+  html:not([lang="en"]) .cents tbody button {
+    white-space: nowrap;
+  }
+}
+@media (min-width: 861px) and (max-width: 1100px) {
+  html:not([lang="en"]) .cents table {
+    font-size: 0.94rem;
+  }
+  html:not([lang="en"]) .cents :is(th, td):not(:first-child) {
+    padding-inline-start: 9px;
+  }
+}
